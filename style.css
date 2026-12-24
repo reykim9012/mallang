@@ -115,3 +115,6 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 @media(max-height:560px){.chat .ch,.qk{display:none}.log{height:84px}.chat{padding-top:8px}.chat .row{margin-top:8px}.chat.off .ch{display:flex}}
 .row.two{width:100%;max-width:340px}.row.two .btn{flex:1;padding:0 8px;min-height:48px}
 @media(max-height:640px){.over.res:has(.chat .log)>.face,.over.res .chat .qk{display:none}.over.res:has(.chat .log) .big{font-size:40px}.over.res .chat .log{height:84px}.over.res .chat .row{margin-top:8px}}
+/* 준비·내보내기 */
+.btn.w8{background:var(--soft);color:var(--sub);font-size:15px}.btn.rdy{background:var(--mint);color:var(--minti)}#go .mut{padding:8px;text-align:center;background:#fff}div#go{border-radius:16px;background:#fff}
+.kick{display:block;margin:4px 0 0 auto;min-height:36px;padding:0 10px;font-size:13px;font-weight:600;color:var(--sub);text-decoration:underline;text-underline-offset:3px}

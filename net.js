@@ -19,14 +19,16 @@ class Mqtt{
   close(){this.dead=true;clearTimeout(this.rt);clearInterval(this.ping);try{this.ws.close()}catch(e){}}
 }
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+// 이 화면이 켜져 있는 동안만 쓰는 임시 번호: 내보낸 사람이 바로 다시 들어오지 못하게 한다
+const CID=Math.random().toString(36).slice(2,12);
 // 방: 방장(host)이 기다리고 손님(guest)이 들어온다.
 class Room{
-  constructor(code,host,nick,cb,rec){Object.assign(this,{code,host,nick,cb,rec,id:Math.random().toString(36).slice(2,12),peer:null,out:[],inSeq:0,hold:{},last:0,gone:false,closed:false});
+  constructor(code,host,nick,cb,rec,ban=[]){Object.assign(this,{code,host,nick,cb,rec,ban,id:Math.random().toString(36).slice(2,12),peer:null,out:[],inSeq:0,hold:{},last:0,gone:false,closed:false});
     this.m=BROKERS.map(u=>new Mqtt(u,'mallang-word/v1/'+code,o=>this.recv(o),()=>{this.cb.net&&this.cb.net(this.up);if(!this.host&&!this.peer)this.hello();else if(this.peer&&this.up)this.raw({k:'hb',got:this.inSeq,q:1})}));
     this.t0=Date.now();this.iv=setInterval(()=>this.beat(),1500);this.keys()}
   get up(){return this.m.some(x=>x.up)}
   raw(o){o.f=this.id;if(this.peer)o.to=this.peer;this.m.forEach(x=>x.pub(o))}
-  hello(){if(this.kg&&!this.pk)return void this.kg.then(()=>this.peer||this.closed||this.hello());this.raw({k:'join',nick:this.nick,rec:this.rec,pk:this.pk})}
+  hello(){if(this.kg&&!this.pk)return void this.kg.then(()=>this.peer||this.closed||this.hello());this.raw({k:'join',nick:this.nick,rec:this.rec,pk:this.pk,v:2,u:CID})}
   // 채팅은 공개 중계 서버를 지나므로 방마다 새 열쇠를 만들어(ECDH) 암호화한다(AES-GCM)
   keys(){const c=globalThis.crypto&&crypto.subtle;if(!c)return;this.kg=c.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveKey']).then(k=>{this.kp=k;return c.exportKey('raw',k.publicKey)}).then(b=>{this.pk=b64(b)}).catch(()=>{this.kg=null})}
   setKey(p){if(typeof p!=='string'||this.key||!this.kg)return;const c=crypto.subtle;this.key=this.kg.then(()=>c.importKey('raw',un64(p),{name:'ECDH',namedCurve:'P-256'},false,[])).then(q=>c.deriveKey({name:'ECDH',public:q},this.kp.privateKey,{name:'AES-GCM',length:256},false,['encrypt','decrypt']));this.key.catch(()=>{this.key=null})}
@@ -34,14 +36,14 @@ class Room{
   heard(s){if(typeof s!=='string'||s.length>800||!this.key)return;this.dq=(this.dq||Promise.resolve()).then(async()=>{const b=un64(s),t=td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},await this.key,b.slice(12)));if(!this.closed)this.cb.chat(t)}).catch(()=>{})}
   send(d){const o={k:'d',s:this.out.length+1,d};this.out.push(o);this.raw({...o})}
   recv(o){if(this.closed||!o||o.f===this.id||(o.to&&o.to!==this.id))return;
-    if(this.host&&o.k==='join'){if(this.peer&&this.peer!==o.f)return this.m.forEach(x=>x.pub({k:'full',f:this.id,to:o.f}));
-      const first=!this.peer;this.peer=o.f;this.last=Date.now();this.setKey(o.pk);this.raw({k:'ok',nick:this.nick,rec:this.rec,pk:this.pk});if(first)this.cb.join(String(o.nick||'친구').slice(0,8),o.rec);return}
-    if(!this.host&&!this.peer){if(o.k==='ok'&&o.to===this.id){this.peer=o.f;this.last=Date.now();this.setKey(o.pk);this.cb.join(String(o.nick||'친구').slice(0,8),o.rec)}else if(o.k==='full')this.cb.full();return}
+    if(this.host&&o.k==='join'){if(o.u&&this.ban.includes(o.u))return this.m.forEach(x=>x.pub({k:'kick',f:this.id,to:o.f}));if(this.peer&&this.peer!==o.f)return this.m.forEach(x=>x.pub({k:'full',f:this.id,to:o.f}));
+      const first=!this.peer;this.peer=o.f;this.peerV=o.v;this.peerU=o.u;this.last=Date.now();this.setKey(o.pk);this.raw({k:'ok',nick:this.nick,rec:this.rec,pk:this.pk,v:2});if(first)this.cb.join(String(o.nick||'친구').slice(0,8),o.rec);return}
+    if(!this.host&&!this.peer){if(o.k==='ok'&&o.to===this.id){this.peer=o.f;this.peerV=o.v;this.last=Date.now();this.setKey(o.pk);this.cb.join(String(o.nick||'친구').slice(0,8),o.rec)}else if(o.k==='full')this.cb.full();else if(o.k==='kick'&&o.to===this.id)this.cb.kicked();return}
     if(o.f!==this.peer)return;this.last=Date.now();if(this.gone){this.gone=false;this.cb.back&&this.cb.back()}
     if(o.k==='d'){if(o.s>this.inSeq)this.hold[o.s]=o.d;this.flush()}
     else if(o.k==='hb'){if(o.q)this.raw({k:'hb',got:this.inSeq}); // 방금 다시 붙은 상대: 내가 받은 곳까지 바로 알려 준다
       for(let s=o.got+1;s<=this.out.length&&s<=o.got+20;s++)if(Date.now()-(this.out[s-1].t||0)>700){this.out[s-1].t=Date.now();this.raw({...this.out[s-1],t:undefined})}}
-    else if(o.k==='bye')this.lost('left')}
+    else if(o.k==='bye')this.lost('left');else if(o.k==='kick'&&!this.host)this.lost('kick')}
   flush(){while(!this.closed&&(this.inSeq+1) in this.hold){const d=this.hold[++this.inSeq];delete this.hold[this.inSeq];if(d&&d.chat)this.heard(d.chat);else this.cb.data(d)}}
   beat(){if(this.closed)return;if(!this.peer){if(!this.host){this.hello();const q=Date.now()-this.t0;if(q>180000)this.cb.none();else if(q>7000)this.cb.slow()}return}
     this.raw({k:'hb',got:this.inSeq});const q=Date.now()-this.last;
