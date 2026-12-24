@@ -144,7 +144,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 .lob .seats .who{flex-direction:column;justify-content:center;gap:3px;padding:8px 4px!important;text-align:center;min-height:86px}.lob .seats .who>span:nth-child(2),.lob .seats .seat>span{flex:none;width:100%}.lob .seats .who .face{width:32px;height:29px}.lob .seats .who b{font-size:14px;line-height:18px}.lob .seats .who small{font-size:12px;line-height:16px}
 .lob .seats .kick{top:0;right:0;transform:none;width:32px;height:32px}.lob .seats .kick svg{width:13px;height:13px}
 /* 레벨과 배지 */
-.bdg{display:inline-block;width:30px;height:30px;flex:none}.bdg svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 2px rgba(40,40,70,.22))}.bdg.big{width:56px;height:56px}.bdg.huge{width:132px;height:132px;animation:jelly .8s,squish 1.8s ease-in-out .8s infinite}
+.bdg{display:inline-block;width:30px;height:30px;flex:none}.bdg svg{display:block;width:100%;height:100%;overflow:visible}.bdg.big{width:56px;height:56px}.bdg.huge{width:132px;height:132px;animation:jelly .8s,squish 1.8s ease-in-out .8s infinite}
 .face{position:relative}.face .bdg{position:absolute;right:-7px;bottom:-5px;width:54%;height:59%}.face .bdg.b2{right:auto;left:50%;bottom:auto;top:-36%;margin-left:-29%;width:58%;height:63%}.m-sad .bdg svg{transform:none}
 .lvl>span:nth-child(2){flex:1;min-width:0}.xb{display:block;height:9px;border-radius:9px;background:#e6e6ec;overflow:hidden;margin:7px 0 6px}.xb i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--sky2),#b9a6fa);transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.3,1)}@keyframes grow{from{transform:scaleX(0)}}
 .lvl+.rec{margin-top:10px}.lvl{padding:12px 16px}.lvl small{font-size:13px}
@@ -155,3 +155,4 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 @media(max-height:430px){.bdg.huge{width:80px;height:80px}.xp{padding:4px 12px}.over.res .xp .bdg{width:24px;height:24px}}
 .gt .nm .bdg{width:16px;height:16px;vertical-align:-3px;margin-right:2px}
 @media(max-height:640px){.over.res:has(.xp){gap:9px}.over.res:has(.xp)>.face{width:66px;height:60px}.over.res:has(.xp) .big{font-size:44px}.over.res:has(.xp)>.btn{margin:0;min-height:48px}}
+.gt.n2 .nm .bdg{width:22px;height:22px;vertical-align:-6px;margin-right:3px}
