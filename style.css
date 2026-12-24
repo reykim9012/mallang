@@ -11,7 +11,7 @@ h1{font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.2}h2{font-
 .seg{display:flex;background:var(--soft);border-radius:14px;padding:4px}.seg button{flex:1;height:42px;border-radius:11px;color:var(--sub);font-weight:600}.seg .on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.09)}
 .lab{font-size:14px;color:var(--sub);font-weight:600;margin:24px 2px 8px}.note{font-size:14px;color:var(--sub);margin:8px 2px 0}
 .card{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:18px;border-radius:22px;margin-bottom:12px;transition:transform .12s}.card:active,.btn:active{transform:scale(.975)}
-.card b{display:block;font-size:19px;letter-spacing:-.02em}.card small{font-size:14px;opacity:.85}.c-chain{background:var(--sky);color:var(--skyi)}.c-cross{background:var(--mint);color:var(--minti)}.c-chosung{background:var(--lav);color:var(--lavi)}.c-slang{background:var(--lemon);color:var(--lemoni)}
+.card b{display:block;font-size:19px;letter-spacing:-.02em}.card small{font-size:14px;opacity:.85}.c-chain{background:var(--sky);color:var(--skyi)}.c-cross{background:var(--mint);color:var(--minti)}.c-chosung{background:var(--lav);color:var(--lavi)}.c-idiom{background:var(--pink);color:var(--pinki)}.c-slang{background:var(--lemon);color:var(--lemoni)}
 .card.dim{opacity:.45}.card.sel{box-shadow:0 0 0 2.5px currentColor inset}.card:disabled{cursor:default}
 .ic{flex:none;width:60px;height:60px;display:grid;grid-template-columns:repeat(2,28px);gap:4px}.ic i{font-style:normal;font-weight:700;font-size:15px;background:#fff;border-radius:8px;display:grid;place-items:center}.ic i.x{background:none}
 .btn{display:block;width:100%;min-height:54px;border-radius:16px;font-weight:700;font-size:17px;background:var(--sky);color:var(--skyi);transition:transform .12s}.btn.g{background:var(--soft);color:var(--ink)}.btn:disabled{opacity:.45}.btn+.btn{margin-top:10px}
@@ -118,3 +118,6 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 /* 준비·내보내기 */
 .btn.w8{background:var(--soft);color:var(--sub);font-size:15px}.btn.rdy{background:var(--mint);color:var(--minti)}#go .mut{padding:8px;text-align:center;background:#fff}div#go{border-radius:16px;background:#fff}
 .kick{display:block;margin:4px 0 0 auto;min-height:36px;padding:0 10px;font-size:13px;font-weight:600;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
+.opts.duo{grid-template-columns:1fr 1fr}.opts.duo button{font-size:21px;min-height:72px}
+@media(max-height:640px){.opts.duo button{min-height:58px;font-size:19px}}
+.mean{text-wrap:balance}

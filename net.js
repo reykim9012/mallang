@@ -28,7 +28,7 @@ class Room{
     this.t0=Date.now();this.iv=setInterval(()=>this.beat(),1500);this.keys()}
   get up(){return this.m.some(x=>x.up)}
   raw(o){o.f=this.id;if(this.peer)o.to=this.peer;this.m.forEach(x=>x.pub(o))}
-  hello(){if(this.kg&&!this.pk)return void this.kg.then(()=>this.peer||this.closed||this.hello());this.raw({k:'join',nick:this.nick,rec:this.rec,pk:this.pk,v:2,u:CID})}
+  hello(){if(this.kg&&!this.pk)return void this.kg.then(()=>this.peer||this.closed||this.hello());this.raw({k:'join',nick:this.nick,rec:this.rec,pk:this.pk,v:3,u:CID})}
   // 채팅은 공개 중계 서버를 지나므로 방마다 새 열쇠를 만들어(ECDH) 암호화한다(AES-GCM)
   keys(){const c=globalThis.crypto&&crypto.subtle;if(!c)return;this.kg=c.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveKey']).then(k=>{this.kp=k;return c.exportKey('raw',k.publicKey)}).then(b=>{this.pk=b64(b)}).catch(()=>{this.kg=null})}
   setKey(p){if(typeof p!=='string'||this.key||!this.kg)return;const c=crypto.subtle;this.key=this.kg.then(()=>c.importKey('raw',un64(p),{name:'ECDH',namedCurve:'P-256'},false,[])).then(q=>c.deriveKey({name:'ECDH',public:q},this.kp.privateKey,{name:'AES-GCM',length:256},false,['encrypt','decrypt']));this.key.catch(()=>{this.key=null})}
@@ -37,7 +37,7 @@ class Room{
   send(d){const o={k:'d',s:this.out.length+1,d};this.out.push(o);this.raw({...o})}
   recv(o){if(this.closed||!o||o.f===this.id||(o.to&&o.to!==this.id))return;
     if(this.host&&o.k==='join'){if(o.u&&this.ban.includes(o.u))return this.m.forEach(x=>x.pub({k:'kick',f:this.id,to:o.f}));if(this.peer&&this.peer!==o.f)return this.m.forEach(x=>x.pub({k:'full',f:this.id,to:o.f}));
-      const first=!this.peer;this.peer=o.f;this.peerV=o.v;this.peerU=o.u;this.last=Date.now();this.setKey(o.pk);this.raw({k:'ok',nick:this.nick,rec:this.rec,pk:this.pk,v:2});if(first)this.cb.join(String(o.nick||'친구').slice(0,8),o.rec);return}
+      const first=!this.peer;this.peer=o.f;this.peerV=o.v;this.peerU=o.u;this.last=Date.now();this.setKey(o.pk);this.raw({k:'ok',nick:this.nick,rec:this.rec,pk:this.pk,v:3});if(first)this.cb.join(String(o.nick||'친구').slice(0,8),o.rec);return}
     if(!this.host&&!this.peer){if(o.k==='ok'&&o.to===this.id){this.peer=o.f;this.peerV=o.v;this.last=Date.now();this.setKey(o.pk);this.cb.join(String(o.nick||'친구').slice(0,8),o.rec)}else if(o.k==='full')this.cb.full();else if(o.k==='kick'&&o.to===this.id)this.cb.kicked();return}
     if(o.f!==this.peer)return;this.last=Date.now();if(this.gone){this.gone=false;this.cb.back&&this.cb.back()}
     if(o.k==='d'){if(o.s>this.inSeq)this.hold[o.s]=o.d;this.flush()}
@@ -58,7 +58,7 @@ class Room{
 class Lobby{
   constructor(cb){this.rooms=new Map();this.cb=cb;this.info=null;this.m=BROKERS.map(u=>new Mqtt(u,'mallang-word/v1/lobby',o=>this.recv(o),()=>{if(this.info)this.tell();else this.draw()}));this.iv=setInterval(()=>{if(this.info)this.tell();this.draw()},3000)}
   get up(){return this.m.some(x=>x.up)}
-  static ok(o){return o&&/^\d{6}$/.test(o.code)&&['chain','cross','chosung','slang'].includes(o.mode)&&['easy','mid'].includes(o.level)}
+  static ok(o){return o&&/^\d{6}$/.test(o.code)&&['chain','cross','chosung','slang','idiom'].includes(o.mode)&&['easy','mid'].includes(o.level)}
   recv(o){if(this.info||!Lobby.ok(o))return;if(o.k==='close')this.rooms.delete(o.code);else if(o.k==='open'){if(!this.rooms.has(o.code)&&this.rooms.size>=40)return;
       const n=x=>Math.max(0,Math.min(99999,Math.floor(Number(x))||0));this.rooms.set(o.code,{code:o.code,mode:o.mode,level:o.level,nick:String(o.nick||'친구').slice(0,8),w:n(o.w),l:n(o.l),t:Date.now()})}this.draw()}
   tell(k='open'){this.m.forEach(x=>x.pub({...this.info,k}))}

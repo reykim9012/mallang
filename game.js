@@ -13,7 +13,7 @@ class Engine{
   stop(){this.over=true;this.clr()}
   bad(p,w,why){this.emit({e:'bad',p,w,why})}
   finish(){const [a,b]=this.score;this.emit({e:'end',score:this.score,win:a===b?-1:a>b?0:1});this.stop()}
-  input(p,m){if(this.over||this.held||!m)return;if(this.mode==='slang')return this.slangIn(p,m.k);const f=x=>String(x||'').normalize('NFC').replace(/\s/g,'').slice(0,12);
+  input(p,m){if(this.over||this.held||!m)return;if(quiz(this.mode))return this.slangIn(p,m.k);const f=x=>String(x||'').normalize('NFC').replace(/\s/g,'').slice(0,12);
     if(m.pre)return this.warm(p,f(m.pre));const w=f(m.w);if(!w)return;this[this.mode+'In'](p,w,m)}
   // 아직 치고 있는 낱말을 미리 찾아 둔다
   warm(p,w){if(w.length<2||!isHangul(w)||known(w))return;if(this.mode==='chain'?p!==this.p||!linked(this.word,w):this.mode!=='chosung'||cho(w)!==this.c)return;ONLINE.word(w)}
@@ -102,13 +102,22 @@ class Engine{
   /* 신조어 퀴즈: 10문제. 먼저 맞힌 사람이 10점, 틀리면 그 문제는 더 고를 수 없다 */
   slang(){const seen=Engine.seen=(Engine.seen||[]).slice(-120),f=o=>shuffle(SLANG.filter(x=>x.o===o&&!seen.includes(x.w)));
     this.qs=shuffle([...f(false).slice(0,6),...f(true).slice(0,4)]);seen.push(...this.qs.map(x=>x.w));this.qi=0;this.emit({e:'qready'});this.after(1700,()=>this.ask())}
-  ask(){const s=this.q=this.qs[this.qi++],two=x=>new Set([...x].slice(1).map((c,i)=>x[i]+c)),A=two(s.m);
+  /* 고사성어: 뒤 두 글자 잇기 5, 뜻 보고 성어 3, 성어 보고 뜻 2. 초급은 쉬운 말만 나온다 */
+  idiom(){const seen=Engine.seenI=(Engine.seenI||[]).slice(-100);this.pool=IDIOMS.filter(x=>!this.easy||x.t==='e');
+    this.qs=shuffle(this.pool.filter(x=>!seen.includes(x.w))).slice(0,10);seen.push(...this.qs.map(x=>x.w));this.kinds=shuffle([2,2,2,2,2,1,1,1,0,0]);this.qi=0;this.emit({e:'qready'});this.after(1700,()=>this.ask())}
+  idiomQ(s){let k=this.kinds[this.qi-1];if(k<2&&[...s.w].filter(c=>s.m.includes(c)).length>1)k=2;
+    const far=shuffle(this.pool.filter(x=>x!==s&&(!s.g||x.g!==s.g))),a=s.w.slice(0,2),b=s.w.slice(2);
+    // 가짜 뒷말을 붙였을 때 진짜 있는 말이 되면 안 된다
+    if(k===2)return{k,q:a+'○○',o:[b,...[...new Set(far.map(x=>x.w.slice(2)))].filter(e=>e!==b&&!IDIOM_ALSO.has(a+e)&&!known(a+e)).slice(0,3)]};
+    return{k,q:k?s.m:s.w,o:[s,...far.slice(0,3)].map(x=>k?x.w:x.m)}}
+  slangQ(s){const two=x=>new Set([...x].slice(1).map((c,i)=>x[i]+c)),A=two(s.m);
     // 뜻에 글자가 그대로 들어 있으면(생파=생일 파티) 답이 뻔하므로 낱말을 보여 주고 뜻을 고르게 한다
-    const plain=[...s.w].filter(c=>s.m.includes(c)).length*2>=s.w.length,k=this.kind=plain?0:rnd(2);
+    const plain=[...s.w].filter(c=>s.m.includes(c)).length*2>=s.w.length,k=plain?0:rnd(2);
     const far=shuffle(SLANG.filter(x=>x!==s&&[...two(x.m)].filter(b=>A.has(b)).length<2)),near=far.filter(x=>x.w.length===s.w.length);
-    const o=k?[s.w,...[...near,...far].filter((x,i,l)=>l.indexOf(x)===i).slice(0,3).map(x=>x.w)]:[s.m,...s.f,far[0].m],opts=shuffle(o);
+    const o=k?[s.w,...[...near,...far].filter((x,i,l)=>l.indexOf(x)===i).slice(0,3).map(x=>x.w)]:[s.m,...s.f,far[0].m];return{k,o,q:k?s.m:s.w}}
+  ask(){const s=this.q=this.qs[this.qi++],{k,o,q}=this.mode==='idiom'?this.idiomQ(s):this.slangQ(s),opts=shuffle(o);
     this.a=opts.indexOf(o[0]);this.cutK=-1;this.open=[true,true];this.live=true;this.limit=this.easy?15000:10000;
-    this.emit({e:'q',i:this.qi,n:this.qs.length,kind:k,q:k?s.m:s.w,opts,a:this.a,old:s.o,time:this.limit,score:this.score});
+    this.emit({e:'q',i:this.qi,n:this.qs.length,kind:k,q,opts,a:this.a,old:!!s.o,time:this.limit,score:this.score});
     this.after(this.limit+(this.bot?150:900),()=>this.qEnd(-1));
     if(this.easy)this.after(this.limit*.45,()=>{if(!this.live)return;const l=[0,1,2,3].filter(i=>i!==this.a&&!this.took.includes(i));if(l.length>1){this.cutK=pick(l);this.emit({e:'cut',k:this.cutK})}});
     this.took=[];if(this.bot)this.after(this.easy?4500+rnd(6000):2800+rnd(4200),()=>this.botPick())}
@@ -116,6 +125,6 @@ class Engine{
   slangIn(p,k){if(this.live&&this.open[p]&&[0,1,2,3].includes(k)&&k!==this.cutK)this.hit(p,k)}
   hit(p,k){this.open[p]=false;this.took.push(k);const ok=k===this.a;if(ok)this.score[p]+=10;this.emit({e:'pick',p,k,ok,score:this.score});
     if(ok||!this.open[0]&&!this.open[1])this.qEnd(ok?p:-1);else if(this.bot&&p===0)this.after(700,()=>this.botPick())}
-  qEnd(w){if(!this.live)return;this.live=false;this.clr();this.emit({e:'qend',w,a:this.a,i:this.qi,n:this.qs.length,word:this.q.w,mean:this.q.m,score:this.score});
+  qEnd(w){if(!this.live)return;this.live=false;this.clr();this.emit({e:'qend',w,a:this.a,i:this.qi,n:this.qs.length,word:this.q.w,han:this.q.h||'',mean:this.q.m,score:this.score});
     this.after(w<0?3000:2400,()=>this.qi>=this.qs.length?this.finish():this.ask())}
 }

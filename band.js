@@ -56,4 +56,4 @@ const BAND=[
 SONGS.push(...BAND);
 // 자동일 때 첫 화면에서 돌아가며 나오는 잔잔한 곡
 const MENU=['walk','bossa','waltz','cat','entertainer'];
-AUTO.chain.push('cat','blues','jump','cave','eswing');AUTO.cross.push('bossa','waltz','entertainer','cat','neon');AUTO.chosung.push('power','cancan','tell','jump','eswing');AUTO.slang.push('funk','neon','saints','entertainer','power');
+AUTO.chain.push('cat','blues','jump','cave','eswing');AUTO.cross.push('bossa','waltz','entertainer','cat','neon');AUTO.chosung.push('power','cancan','tell','jump','eswing');AUTO.idiom=['march','walk','detective','mountain','caprice','pathetique','cave','blues','saints','tell','funk','entertainer'];AUTO.slang.push('funk','neon','saints','entertainer','power');

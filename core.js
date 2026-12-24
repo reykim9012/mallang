@@ -2,6 +2,7 @@
 const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const isHangul=s=>/^[가-힣]+$/.test(s);
 const cho=s=>[...s].map(c=>{const n=c.charCodeAt(0)-0xAC00;return n<0||n>11171?c:CHO[Math.floor(n/588)]}).join('');
+const quiz=m=>m==='slang'||m==='idiom'; // 보기 네 개 중에 고르는 게임
 const rnd=n=>Math.floor(Math.random()*n), pick=a=>a[rnd(a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
 // 두음법칙: 이 글자로 끝났을 때 이어 쓸 수 있는 첫 글자들

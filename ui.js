@@ -2,8 +2,8 @@ const app=document.getElementById('app'),$=(s,r=app)=>r.querySelector(s),$$=(s,r
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const S=Object.assign({nick:'',level:'easy',tab:'solo',mode:'chain',secs:60,pub:false,song:'auto',music:true,sfx:true},(()=>{try{return JSON.parse(localStorage.mw||'{}')}catch(e){return{}}})());
 const save=()=>{try{localStorage.mw=JSON.stringify(S)}catch(e){}Snd.music=S.music;Snd.sfx=S.sfx};save();
-const G={chain:{t:'끝말잇기',s:'15초부터 점점 줄어드는 시간'},cross:{t:'십자말',s:'같은 퍼즐을 누가 먼저 푸나'},chosung:{t:'초성게임',s:'같은 초성 낱말을 더 많이 쓰기'},slang:{t:'신조어 퀴즈',s:'요즘 말, 옛날 유행어 뜻 맞히기'}};
-const IC={chain:'<i>기</i><i>차</i><i class="x"></i><i>표</i>',cross:'<i>가</i><i>로</i><i>세</i><i class="x"></i>',chosung:'<i>ㅅ</i><i>ㄱ</i><i>ㄴ</i><i>ㅁ</i>',slang:'<i>갓</i><i>생</i><i>욜</i><i>로</i>'};
+const G={chain:{t:'끝말잇기',s:'15초부터 점점 줄어드는 시간'},cross:{t:'십자말',s:'같은 퍼즐을 누가 먼저 푸나'},chosung:{t:'초성게임',s:'같은 초성 낱말을 더 많이 쓰기'},slang:{t:'신조어 퀴즈',s:'요즘 말, 옛날 유행어 뜻 맞히기'},idiom:{t:'고사성어',s:'유비○○? 뒷말과 뜻 맞히기'}};
+const IC={chain:'<i>기</i><i>차</i><i class="x"></i><i>표</i>',cross:'<i>가</i><i>로</i><i>세</i><i class="x"></i>',chosung:'<i>ㅅ</i><i>ㄱ</i><i>ㄴ</i><i>ㅁ</i>',slang:'<i>갓</i><i>생</i><i>욜</i><i>로</i>',idiom:'<i>유</i><i>비</i><i>무</i><i>환</i>'};
 const I={music:'<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',sfx:'<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>',x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
 // 게임 노래: 게임을 시작할 때와 한 판(퍼즐)이 끝날 때마다 새 곡. 자동이면 최근 3곡은 피한다
 let recent=[],menuId=pick(MENU);
@@ -55,7 +55,7 @@ function menu(){if(!S.music)return;const id=S.song==='auto'?menuId:S.song;if(Snd
 function home(){leave();const fresh=scr!=='home';scr='home';menu();if(S.tab!=='duel')stopList();
   app.innerHTML=`<div class="scroll ${fresh?'enter':''}"><div class="top"><h1 class="logo" aria-label="말랑낱말"><i>말</i><i>랑</i><i>낱</i><i>말</i></h1><div class="icons"><button class="ib ${S.music?'':'off'}" data-t="music" aria-label="노래 고르기">${I.music}</button><button class="ib ${S.sfx?'':'off'}" data-t="sfx" aria-label="효과음 켜고 끄기" aria-pressed="${S.sfx}">${I.sfx}</button></div></div>
   <div class="seg"><button data-tab="solo" class="${S.tab==='solo'?'on':''}">혼자 하기</button><button data-tab="duel" class="${S.tab==='duel'?'on':''}">친구와 대결</button></div>
-  ${S.tab==='solo'?`<p class="lab">난이도</p>${levels(S.level)}<p class="lab">초성게임 시간</p>${secSeg(S.secs)}<p class="lab">컴퓨터와 겨룰 게임</p>${Object.keys(G).map(m=>card(m)).join('')}<p class="note">낱말 뜻 일부: 위키낱말사전, 위키백과 (CC BY-SA)</p>`:
+  ${S.tab==='solo'?`<p class="lab">난이도</p>${levels(S.level)}<p class="lab">초성게임 시간</p>${secSeg(S.secs)}<p class="lab">컴퓨터와 겨룰 게임</p>${Object.keys(G).map(m=>card(m)).join('')}<p class="note">낱말 뜻 일부: 위키낱말사전, 위키백과, 우리말샘 (CC BY-SA)</p>`:
   `${recCard()}<p class="lab">내 이름</p><input class="field" id="nick" maxlength="8" placeholder="상대에게 보일 별명" value="${esc(S.nick)}" autocomplete="off">
    <p class="lab">방 만들기</p><div class="seg" role="group" aria-label="방 종류"><button data-p="0" class="${S.pub?'':'on'}">비밀방</button><button data-p="1" class="${S.pub?'on':''}">공개방</button></div><p class="note" style="margin-bottom:10px">${S.pub?'목록에 별명과 승률이 보이고 누구나 들어올 수 있어요.':'방 번호를 아는 친구만 들어올 수 있어요.'}</p><button class="btn" id="mk">방 만들기</button>
    <p class="lab">방 번호로 들어가기</p><form class="row" id="jn"><input class="field" id="code" inputmode="numeric" maxlength="6" placeholder="방 번호 6자리" autocomplete="off"><button class="btn">들어가기</button></form>
@@ -96,8 +96,9 @@ const cbs={chat:hearTalk,net(up){const n=$('#net');if(n&&!peerName)n.textContent
   lost(why){room=null;const live=why==='left'&&view&&view.live,win=live&&view.fin===undefined;if(live)settle(0);if(view)view.live=false;const m=win?`${peerName}님이 나가서 내가 이겼어요!`:why==='kick'?'방장이 나를 방에서 내보냈어요':why==='left'?`${peerName||'친구'}님이 나갔어요`:'상대와 연결이 끊어졌어요';home();toast(m)}};
 // 준비: 손님이 '준비'를 눌러야 방장이 시작할 수 있다. 게임을 바꾸거나 한 판이 끝나면 풀린다(lob.n이 달라진다)
 const old=()=>!!room&&!(room.peerV>=2);   // 1.8 이하에는 준비 버튼이 없다
-const canGo=()=>!!room&&!!peerName&&!room.gone&&(ready||old());
-const goText=t=>canGo()?t:`${peerName}님이 준비하면 시작할 수 있어요`;
+const lacks=()=>!!room&&!!peerName&&lob.mode==='idiom'&&!(room.peerV>=3); // 2.0 이하에는 고사성어가 없다
+const canGo=()=>!!room&&!!peerName&&!room.gone&&!lacks()&&(ready||old());
+const goText=t=>canGo()?t:lacks()?'친구가 새 버전으로 바꿔야 할 수 있어요':`${peerName}님이 준비하면 시작할 수 있어요`;
 const readyBtn=()=>old()?'<p class="mut">방장이 시작하면 바로 시작돼요</p>':`<button class="btn ${ready?'rdy':''}" id="rdy" aria-pressed="${ready}">${ready?'준비 완료! (누르면 취소)':'준비'}</button>`;
 function setReady(r,tell=true){if(ready===r)return;ready=r;if(tell&&!room.host)room.send({rd:r,n:lob.n});readyUI()}
 function readyUI(){if(scr==='lobby')return lobby();const a=$('.over.res #ag'),b=$('.over.res #rdy');if(a&&duel){a.textContent=goText('한 판 더');a.classList.toggle('w8',!canGo())}if(b){const t=document.createElement('div');t.innerHTML=readyBtn();const n=t.firstChild;b.className=n.className;b.textContent=n.textContent;b.setAttribute('aria-pressed',ready)}}
@@ -112,7 +113,7 @@ const okLob=o=>!!o&&Object.hasOwn(G,o.mode)&&['easy','mid'].includes(o.level);
 const num=(v,m)=>Math.max(0,Math.min(m,Math.floor(Number(v))||0));
 function tidy(v){if(typeof v!=='object'||typeof v.e!=='string')return false;if(v.score!==undefined){if(!Array.isArray(v.score))return false;v.score=[num(v.score[0],9999),num(v.score[1],9999)]}
   if(v.e==='puz'){if(!Array.isArray(v.words)||!v.words.length||v.words.length>30)return false;v.W=num(v.W,12);v.H=num(v.H,12);v.words=v.words.map(o=>({x:num(o.x,12),y:num(o.y,12),d:num(o.d,1),n:num(o.n,40),len:num(o.len,9),h:Number(o.h),clue:String(o.clue),cho:String(o.cho||'')}))}
-  if(v.e==='q'){if(!Array.isArray(v.opts)||v.opts.length!==4)return false;v.opts=v.opts.map(x=>String(x).slice(0,40));v.q=String(v.q).slice(0,40);v.a=num(v.a,3);v.i=num(v.i,99);v.n=num(v.n,99)}
+  if(v.e==='q'){if(!Array.isArray(v.opts)||v.opts.length!==4)return false;v.opts=v.opts.map(x=>String(x).slice(0,40));v.q=String(v.q).slice(0,40);v.a=num(v.a,3);v.i=num(v.i,99);v.kind=num(v.kind,2);v.n=num(v.n,99)}
   return true}
 function join(code){leave();stopList();me=1;const r=room=new Room(code,false,nick(),{...cbs,join(n,r){setPeer(n,r);Snd.fx('good');lobby()},
     full(){toast('이미 두 명이 들어간 방이에요');home()},none(){toast('방을 찾지 못했어요. 번호와 인터넷 연결을 확인해 주세요');home()},
@@ -131,17 +132,17 @@ function lobby(){const fresh=scr!=='lobby'||$('#app-peer')?.dataset.n!==peerName
     if(window.Android)return Android.share(t);try{if(navigator.share)return await navigator.share({text:t});await navigator.clipboard.writeText(t);toast('초대 글을 복사했어요')}catch(e){}};
   if(h){const ch=(k,v)=>{if(lob[k]===v)return;lob[k]=v;lob.n++;ready=false;S[k]=v;save();if(w){if(list)list.open(roomInfo())}else room.send({lobby:lob});const y=$('.scroll').scrollTop;lobby();$('.scroll').scrollTop=y};
     $$('[data-g]').forEach(b=>b.onclick=()=>ch('mode',b.dataset.g));$$('[data-l]').forEach(b=>b.onclick=()=>ch('level',b.dataset.l));$$('[data-s]').forEach(b=>b.onclick=()=>ch('secs',+b.dataset.s));if($('#go'))$('#go').onclick=begin}}
-function begin(){if(!room||!peerName)return;if(!canGo())return toast(room.gone?'상대 연결을 기다리고 있어요':`${peerName}님이 아직 준비하지 않았어요`);lob.n++;ready=false;room.send({start:lob});startGame(lob.mode,lob.level,lob.secs)}
+function begin(){if(!room||!peerName)return;if(!canGo())return toast(room.gone?'상대 연결을 기다리고 있어요':lacks()?`${peerName}님의 앱이 옛 버전이라 고사성어를 할 수 없어요`:`${peerName}님이 아직 준비하지 않았어요`);lob.n++;ready=false;room.send({start:lob});startGame(lob.mode,lob.level,lob.secs)}
 
 /* 게임 화면 */
 function startGame(mode,level,secs){endGame();Snd.stop();scr='game';if(duel)names=me?[peerName,nick()]:[nick(),peerName];awake(true);
   view={mode,level,score:[0,0],hist:[],dl:0,total:1,sel:0,words:null,live:duel,combo:0,stage:0,ah:[]};track();Snd.pops=0;const you=1-me;
   app.innerHTML=`<div class="gh"><div class="gt"><button class="ib" id="quit" aria-label="그만하기">${I.x}</button><div class="sc me" id="s${me}">${face(0)}<span class="nm">${esc(names[me])}</span><b>0</b></div><div class="sc you" id="s${you}">${face(1)}<span class="nm">${esc(names[you])}</span><b>0</b></div></div><div class="time"><span id="rd"></span><div class="bar"><i></i></div><em id="tm"></em></div></div>
-  ${mode==='slang'?'<div class="stage qs"><p class="era"></p><p class="say"></p><div class="qz"></div><p class="mean"></p></div><div class="opts"></div>':mode==='cross'?'<div class="gw"><div class="grid"></div></div><div class="clue"><button id="pv" aria-label="이전 문제">‹</button><p></p><button id="nx" aria-label="다음 문제">›</button></div><div class="list"></div>':
+  ${quiz(mode)?'<div class="stage qs"><p class="era"></p><p class="say"></p><div class="qz"></div><p class="mean"></p></div><div class="opts"></div>':mode==='cross'?'<div class="gw"><div class="grid"></div></div><div class="clue"><button id="pv" aria-label="이전 문제">‹</button><p></p><button id="nx" aria-label="다음 문제">›</button></div><div class="list"></div>':
    `<div class="stage">${mode==='chain'?'<div class="hist"></div>':''}<p class="say"></p><div id="tl"></div>${mode==='chain'?'<p class="mean"></p><p class="combo"></p>':''}<p class="hint"></p><p class="why"></p>${mode==='chosung'?'<div class="cols"><div id="c0"></div><div id="c1"></div></div>':''}</div>`}
-  ${mode==='slang'?'':`<form class="ans"><input class="field" id="in" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" maxlength="12" placeholder="낱말을 입력하세요" aria-label="답"><button class="btn">확인</button></form>`}`;
+  ${quiz(mode)?'':`<form class="ans"><input class="field" id="in" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" maxlength="12" placeholder="낱말을 입력하세요" aria-label="답"><button class="btn">확인</button></form>`}`;
   $('#quit').onclick=()=>quitAsk();
-  if(mode!=='slang'){const f=$('.ans'),inp=$('#in');let sent='',at=0,pt,pw='';
+  if(!quiz(mode)){const f=$('.ans'),inp=$('#in');let sent='',at=0,pt,pw='';
   f.onsubmit=e=>{e.preventDefault();const w=inp.value.trim();if(!w)return;sent=w;at=Date.now();inp.value='';act({w,i:view.sel});if(mode==='cross')paint();inp.focus()};
   $('.btn',f).onpointerdown=e=>e.preventDefault();
   inp.oninput=()=>{if(inp.value&&inp.value===sent&&Date.now()-at<120)inp.value='';if(mode==='cross')return paint();
@@ -155,7 +156,7 @@ function send(m){if(guest())room&&room.send({in:m});else eng&&eng.input(0,m)}
 // 손님 쪽: 심판(방장)의 답을 기다리지 않고 내 화면에서 먼저 판정해 바로 보여 준다
 function act(m){if(!guest())return send(m);const v=view&&ahead(m);send(m);if(v){if(v.e!=='chk')view.ah.push(v.e+':'+(v.w??v.k));if(view.ah.length>30)view.ah.shift();onEv(v)}}
 function ahead(m){const w=String(m.w||'').normalize('NFC').replace(/\s/g,'').slice(0,12),no=why=>({e:'bad',p:me,w,why}),V=view;
-  if(V.mode==='slang')return V.q&&!V.took&&!V.shut?{e:'pick',p:me,k:m.k,ok:m.k===V.q.a}:null;
+  if(quiz(V.mode))return V.q&&!V.took&&!V.shut?{e:'pick',p:me,k:m.k,ok:m.k===V.q.a}:null;
   if(!w)return null;
   if(V.mode==='chain'){if(V.turn!==me||!V.word)return null;if(!isHangul(w))return no('한글 낱말만 쓸 수 있어요');if(w.length<2)return no('두 글자 이상이어야 해요');
     if(!linked(V.word,w))return no(`'${heads(V.word[V.word.length-1]).join("' 또는 '")}'(으)로 시작해야 해요`);if(V.hist.some(h=>h.w===w))return no('이미 나온 낱말이에요');return known(w)?{e:'said',p:me,w}:{e:'chk',p:me,w}}
@@ -171,12 +172,12 @@ function echo(v){if(!view||v.p!==me)return false;const A=view.ah,take=k=>{const 
   return false}
 function quitAsk(){if($('#ask',document))return;const pz=!duel&&eng&&!eng.over;if(pz)freeze();const d=document.createElement('div');d.className='over';d.id='ask';d.innerHTML=(pz?face(0,'idle')+'<h2>잠시 멈췄어요</h2><p class="mut">계속하면 남은 시간부터 이어져요.</p>':face(0,'sad')+'<h2>그만할까요?</h2>')+(view.live&&view.fin===undefined?'<p class="mut">지금 나가면 패배로 기록돼요.</p>':'')+'<button class="btn">계속하기</button><button class="btn g">나가기</button>';app.append(d);const[a,b]=$$('button',d);a.onclick=()=>{d.remove();thaw();keys()};b.onclick=home}
 function choose(k){if(!view||view.held||!view.q||view.took||view.shut||$('#ask'))return;const b=$(`.opts [data-k="${k}"]`);if(!b||b.disabled)return;act({k})}
-addEventListener('keydown',e=>{if(view&&view.mode==='slang'&&e.key>='1'&&e.key<='4')choose(e.key-1)});
+addEventListener('keydown',e=>{if(view&&quiz(view.mode)&&e.key>='1'&&e.key<='4')choose(e.key-1)});
 function setTime(ms){view.dl=performance.now()+ms;view.total=ms;view.lastS=0}
 function tickClock(){if(!view||view.held)return;const l=Math.max(0,view.dl-performance.now()),r=view.dl?l/view.total:1,s=Math.ceil(l/1000);
   $('.bar i').style.transform=`scaleX(${view.dl?r:1})`;const hot=!!view.dl&&r<.3;$('.time').classList.toggle('hot',hot);app.classList.toggle('rush',hot&&(view.mode!=='chain'||view.turn===me));$('#tm').textContent=view.dl?(s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):s+'초'):'';
   // 노래는 세 단계로만 빨라진다. 끝말잇기는 차례 제한 시간(15·10·5초대), 나머지는 남은 시간 기준이고 판 안에서는 느려지지 않는다
-  if(view.dl)view.stage=Math.max(view.stage,view.mode==='slang'?((view.q?.i||1)<5?0:view.q.i<8?1:2):view.mode==='chain'?(view.total>10000?0:view.total>5000?1:2):r>2/3?0:r>1/3?1:2);Snd.tempo=Snd.SPEED[view.stage];if(view.dl&&s<=5&&s>0&&s!==view.lastS){view.lastS=s;Snd.fx('tick')}}
+  if(view.dl)view.stage=Math.max(view.stage,quiz(view.mode)?((view.q?.i||1)<5?0:view.q.i<8?1:2):view.mode==='chain'?(view.total>10000?0:view.total>5000?1:2):r>2/3?0:r>1/3?1:2);Snd.tempo=Snd.SPEED[view.stage];if(view.dl&&s<=5&&s>0&&s!==view.lastS){view.lastS=s;Snd.fx('tick')}}
 const setScore=s=>{s.forEach((v,i)=>{const b=$('#s'+i+' b');if(v>view.score[i]){FX.plus(b,'+'+(v-view.score[i]),'p'+(i===me?0:1));FX.again(b,'bump')}b.textContent=v});view.score=s};
 const mood=(p,m,ms)=>setFace($('#s'+p),m,ms);
 function showMean(w){const e=$('.mean');if(!e)return;view.mw=w;const put=t=>{if(view&&view.mw===w){e.textContent=t;FX.again(e,'in')}},m=meaningNow(w);if(m)return put(m);e.textContent='';meaning(w).then(t=>put(t||'뜻을 찾지 못한 낱말이에요'))}
@@ -206,10 +207,10 @@ function onEv(v){if(!view||scr!=='game')return;const mine=v.p===me;if(v.score)se
     cok(){const d=document.createElement('span');d.textContent=v.w;$('#c'+side(v.p)).prepend(d);mood(v.p,'happy',900);Snd.fx(mine?'pop':'them');if(mine){why('');FX.burst($('#tl'),0,14,6);const n=$$('#c0 span').length;if(n%5===0)FX.stamp(n+'개!','ok')}},
     clue(){$('.hint').textContent=v.head?`힌트  ${v.head}${v.text?' · '+v.text:''}`:''},
     cend(){Snd.stop();decide(v.score);view.dl=0;turnOn(false);$('.hint').textContent='';FX.stamp('끝!');Snd.fx('count');say(`${v.score[me]}개 대 ${v.score[1-me]}개`);why(v.ex.length?'이런 낱말도 있어요: '+v.ex.join(', '):'')},
-    qready(){view.dl=0;banner('신조어 퀴즈','먼저 맞히면 10점!',1500);Snd.fx('count')},
+    qready(){view.dl=0;banner(G[view.mode].t,'먼저 맞히면 10점!',1500);Snd.fx('count')},
     q(){view.q=v;view.took=false;view.shut=false;setTime(v.time);$('.flash')?.remove();$('#rd').textContent=`${v.i}/${v.n}`;[0,1].forEach(p=>mood(p,'think'));
-      const e=$('.era');e.textContent=v.old?'추억의 신조어':'요즘 신조어';e.className='era '+(v.old?'old':'');say(v.kind?'이 뜻을 가진 신조어는?':'무슨 뜻일까요?');$('.mean').textContent='';
-      const z=$('.qz');z.className='qz '+(v.kind?'m':'w');z.textContent=v.q;FX.again(z,'in');
+      const e=$('.era');const id=view.mode==='idiom';e.textContent=id?['뜻 맞히기','고사성어 맞히기','이어 말하기'][v.kind]:v.old?'추억의 신조어':'요즘 신조어';e.className='era '+(v.old||id&&v.kind<2?'old':'');say(v.kind>1?'뒤에 올 두 글자는?':v.kind?`이 뜻을 가진 ${id?'고사성어는':'신조어는'}?`:'무슨 뜻일까요?');$('.mean').textContent='';
+      const z=$('.qz');z.className='qz '+(v.kind===1?'m':'w');$('.opts').classList.toggle('duo',v.kind>1);z.textContent=v.q;FX.again(z,'in');
       $('.opts').innerHTML=v.opts.map((o,i)=>`<button data-k="${i}"><i>${i+1}</i><span>${esc(o)}</span></button>`).join('');
       $$('.opts button').forEach(b=>{b.onpointerdown=e=>{if(e.pointerType!=='mouse'||!e.button){e.preventDefault();choose(+b.dataset.k)}};b.onclick=()=>choose(+b.dataset.k)});Snd.fx('go')},
     cut(){const b=$(`.opts [data-k="${num(v.k,3)}"]`);if(b&&!b.className){b.className='cut';b.disabled=true}},
@@ -217,7 +218,7 @@ function onEv(v){if(!view||scr!=='game')return;const mine=v.p===me;if(v.score)se
       if(v.ok){Snd.fx(mine?'good':'them');mood(v.p,'happy',1600);if(mine){vib(25);FX.burst(b,0,30,8);FX.stamp('정답!','ok')}}
       else{mood(v.p,'sad',1300);if(mine){Snd.fx('wrong');vib(80);FX.again(b,'shake');FX.stamp('땡!');$('.opts').classList.add('off');say(duel?'친구의 답을 기다리고 있어요':'컴퓨터가 고르고 있어요')}else FX.plus($('#s'+v.p+' b'),'땡!','p1')}},
     qend(){view.shut=true;view.dl=0;if(v.i>=v.n)decide(v.score);$('.opts').classList.remove('off');$$('.opts button').forEach((b,i)=>{b.disabled=true;if(i===num(v.a,3))b.classList.add('ok');else b.classList.add('dim')});
-      say(v.w===me?'정답! 10점':v.w<0?'아무도 못 맞혔어요':`${sj(v.w)} 먼저 맞혔어요`);if(v.w<0)Snd.fx('count');$('.mean').textContent=`${v.word}: ${v.mean}`;FX.again($('.mean'),'in')},
+      say(v.w===me?'정답! 10점':v.w<0?'아무도 못 맞혔어요':`${sj(v.w)} 먼저 맞혔어요`);if(v.w<0)Snd.fx('count');if(view.q&&view.q.kind>1){const z=$('.qz');z.textContent=v.word;FX.again(z,'in')}$('.mean').textContent=`${v.word}${v.han?`(${String(v.han).slice(0,6)})`:''}: ${v.mean}`;FX.again($('.mean'),'in')},
     end(){over(v)}
   })[v.e]?.()}
 function hist(){$('.hist').innerHTML=view.hist.slice(-8).map(h=>`<span class="${h.c}">${esc(h.w)}</span>`).join('')}
