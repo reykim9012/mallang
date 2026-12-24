@@ -13,6 +13,7 @@ let tt;function toast(m){const t=document.getElementById('toast');t.textContent=
 // 웹 버전을 올린 주소. 넣으면 안드로이드 초대 글에도 링크가 들어간다
 const WEB='https://reykim9012.github.io/mallang/';
 const vib=n=>{try{window.Android?Android.vib(n):navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+let lob0={};
 const awake=b=>{try{window.Android?Android.awake(b):window.webAwake&&webAwake(b)}catch(e){}};
 const nick=()=>(S.nick||'').trim().slice(0,8)||'친구';
 const card=(m,extra='',dis='')=>`<button class="card c-${m} ${extra}" data-g="${m}" ${dis}><span class="ic">${IC[m]}</span><span><b>${G[m].t}</b><small>${G[m].s}</small></span></button>`;
@@ -27,7 +28,15 @@ function record(k){const r=REC(),b=r.by[view.mode]=r.by[view.mode]||[0,0,0],k2=v
   const old=Object.keys(r.vs).sort((a,b)=>r.vs[b].t-r.vs[a].t).slice(30);old.forEach(x=>delete r.vs[x]);save();
   if(room){if(room.host){if(P[0])P[0].r=myRec()}else room.send({rec:myRec()});room.links.forEach(l=>{const q=who(l.id);if(!(l.v>=4)&&k<2&&q&&q.r)q.r[1-k]++});tellP()}}
 const wl=r=>`${r[0]}승 ${r[1]}패${r[2]?` ${r[2]}무`:''}`;
-const myRec=()=>REC().all.slice(0,2);
+const myLv=()=>lvOf(S.xp).l,myRec=()=>[...REC().all.slice(0,2),myLv()];
+// 레벨이 생기기 전의 온라인 전적도 경험치로 쳐 준다
+if(!Number.isFinite(S.xp)){const [w,l,t]=REC().all;S.xp=w*55+l*20+t*30;save()}
+let lvs=[];
+const lvBar=v=>`<i class="xb"><i style="transform:scaleX(${v.max?1:v.x/v.n})"></i></i>`;
+const lvCard=()=>{const v=lvOf(S.xp);return `<button class="rec lvl" id="lvl">${badge(v.l,'big')}<span><b>Lv.${v.l} ${rankName(v.l)}</b>${lvBar(v)}<small>${emblem(v.l)} · ${v.max?'최고 레벨이에요!':`${v.n-v.x}점 남음`}</small></span></button>`};
+function earn(k){const m=view.mode,s=view.score[me]||0,rk=view.rk,n=names.length,good=m==='chain'?view.said||0:m==='chosung'?s:s/10,p=xpFor({solo:!duel,mid:view.level==='mid',short:m==='chosung'&&lob0.secs<60,k,n,beat:rk?rk.filter((x,i)=>i!==me&&x>rk[me]).length:k===0?n-1:0,good,per:{chain:2,cross:2,chosung:1}[m]||3}),a=lvOf(S.xp);S.xp+=p;save();const b=lvOf(S.xp);return{p,b,up:b.l>a.l,rank:rankName(b.l)!==rankName(a.l),kind:kindOf(b.l)!==kindOf(a.l)}}
+function rankPage(){stopList();scr='rank';const now=myLv(),cur=Math.floor((now-1)/6);
+  app.innerHTML=`<div class="scroll enter"><div class="top"><h2>내 작위</h2><button class="ib" id="out" aria-label="닫기">${I.x}</button></div>${lvCard()}<p class="lab">작위 올라가는 순서</p>${RANKS.map((t,i)=>`<div class="rk ${i===cur?'on':i>cur?'yet':''}">${badge(i*6+1)}${badge(i*6+4)}<span><b>${t}</b><small>Lv.${i*6+1}~${i*6+6} · ${HUES[hueOf(i*6+1)][0]}, ${HUES[hueOf(i*6+4)][0]} ${KINDS[kindOf(i*6+1)]}</small></span>${i===cur?'<em>지금</em>':''}</div>`).join('')}<p class="lab">점수 받는 법</p><table><tr><td>친구와 대결에서 이기면</td><td>+55</td></tr><tr><td>친구와 대결에서 지면</td><td>+20</td></tr><tr><td>넷이서 1등</td><td>+85</td></tr><tr><td>컴퓨터를 이기면 (초급 / 중급)</td><td>+20 / +35</td></tr><tr><td>컴퓨터에게 지면</td><td>+8</td></tr><tr><td>맞힌 만큼 더 받기</td><td>최대 +30</td></tr></table><p class="note">져도 점수는 줄지 않아요. 도중에 나가면 받을 수 없어요. 레벨은 이 기기에만 저장돼요.</p></div>`;$('#out').onclick=home;$('#lvl').onclick=()=>$('.rk.on').scrollIntoView({block:'center',behavior:'smooth'})}
 const recCard=()=>{const a=REC().all,n=a[0]+a[1]+a[2],p=rate(a);return `<button class="rec" id="rec"><span class="ring" style="background-image:conic-gradient(var(--sky2) ${p}%,var(--pink) 0)"><span>${n?p+'%':'–'}</span></span><span><b>${n?wl(a):'아직 전적이 없어요'}</b><small>${n?'내 온라인 승률 · 자세히 보기':'친구와 대결하면 승률이 기록돼요'}</small></span></button>`};
 function recPage(){stopList();scr='rec';const r=REC(),row=(n,v)=>`<tr><td>${esc(n)}</td><td>${v[0]}</td><td>${v[1]}</td><td>${v[2]}</td><td>${v[0]+v[1]?rate(v)+'%':'–'}</td></tr>`,hd=t=>`<tr><th>${t}</th><th>승</th><th>패</th><th>무</th><th>승률</th></tr>`,vs=Object.entries(r.vs).sort((a,b)=>b[1].t-a[1].t);
   app.innerHTML=`<div class="scroll enter"><div class="top"><h2>온라인 전적</h2><button class="ib" id="out" aria-label="닫기">${I.x}</button></div>${recCard()}<p class="lab">게임별</p><table>${hd('게임')}${Object.keys(G).map(m=>row(G[m].t,r.by[m]||[0,0,0])).join('')}</table><p class="lab">상대별</p>${vs.length?`<table>${hd('상대')}${vs.map(([n,v])=>row(n.slice(1),v.r)).join('')}</table>`:'<div class="empty">'+face(1)+'첫 대결 상대를 기다리고 있어요</div>'}<p class="note">전적은 이 기기에만 저장돼요. 대결 중에 나가면 패배로 기록됩니다.</p></div>`;$('#out').onclick=home}
@@ -42,8 +51,8 @@ function musicPage(){const fresh=scr!=='music';scr='music';stopList();if(fresh){
   $$('.pv').forEach(b=>b.onclick=()=>{if(prev===b.dataset.pv){Snd.stop();prev=''}else hear(b.dataset.pv);musicPage()});
   $('#fast').onclick=()=>{fast=!fast;if(prev)Snd.tempo=fast?Snd.SPEED[2]:1;musicPage()}}
 function stopList(){if(list){list.close();list=null}}
-const roomInfo=()=>({code:room.code,nick:nick(),mode:lob.mode,level:lob.level,w:myRec()[0],l:myRec()[1],p:P.length});
-function drawRooms(l){const b=$('#rooms');if(!b)return;const h=l.length?l.map(r=>`<button class="rm c-${r.mode}" data-c="${r.code}">${face(1)}<span><b>${esc(r.nick)}</b><small>${G[r.mode].t} · ${r.level==='easy'?'초급':'중급'}${r.w+r.l?` · 승률 ${rate([r.w,r.l])}%`:''} · ${r.p}명 있어요</small></span><em>입장</em></button>`).join(''):`<div class="empty">${face(0,list&&list.up?'idle':'think')}${list&&list.up?'지금 열린 공개방이 없어요. 먼저 만들어 보세요!':'공개방을 찾고 있어요'}</div>`;
+const roomInfo=()=>({code:room.code,nick:nick(),mode:lob.mode,level:lob.level,w:myRec()[0],l:myRec()[1],p:P.length,lv:myLv()});
+function drawRooms(l){const b=$('#rooms');if(!b)return;const h=l.length?l.map(r=>`<button class="rm c-${r.mode}" data-c="${r.code}">${faceB(1,'idle',r.lv)}<span><b>${esc(r.nick)}</b><small>${G[r.mode].t} · ${r.level==='easy'?'초급':'중급'}${r.w+r.l?` · 승률 ${rate([r.w,r.l])}%`:''} · ${r.p}명 있어요</small></span><em>입장</em></button>`).join(''):`<div class="empty">${face(0,list&&list.up?'idle':'think')}${list&&list.up?'지금 열린 공개방이 없어요. 먼저 만들어 보세요!':'공개방을 찾고 있어요'}</div>`;
   if(b._h===h)return;b._h=h;b.innerHTML=h;$$('[data-c]',b).forEach(x=>x.onclick=()=>join(x.dataset.c))}
 const secSeg=(v,dis='')=>`<div class="seg" role="group" aria-label="초성게임 시간">${[15,30,60,90,120].map(n=>`<button data-s="${n}" class="${n===v?'on':''}" ${dis}>${n}초</button>`).join('')}</div>`;
 
@@ -59,7 +68,7 @@ function menu(){if(!S.music)return;const id=S.song==='auto'?menuId:S.song;if(Snd
 function home(){leave();const fresh=scr!=='home';scr='home';menu();if(S.tab!=='duel')stopList();
   app.innerHTML=`<div class="scroll ${fresh?'enter':''}"><div class="top"><h1 class="logo" aria-label="말랑낱말"><i>말</i><i>랑</i><i>낱</i><i>말</i></h1><div class="icons"><button class="ib ${S.music?'':'off'}" data-t="music" aria-label="노래 고르기">${I.music}</button><button class="ib ${S.sfx?'':'off'}" data-t="sfx" aria-label="효과음 켜고 끄기" aria-pressed="${S.sfx}">${I.sfx}</button></div></div>
   <div class="seg"><button data-tab="solo" class="${S.tab==='solo'?'on':''}">혼자 하기</button><button data-tab="duel" class="${S.tab==='duel'?'on':''}">친구와 대결</button></div>
-  ${S.tab==='solo'?`<p class="lab">난이도</p>${levels(S.level)}<p class="lab">초성게임 시간</p>${secSeg(S.secs)}<p class="lab">컴퓨터와 겨룰 게임</p>${Object.keys(G).map(m=>card(m)).join('')}<p class="note">낱말 뜻 일부: 위키낱말사전, 위키백과, 우리말샘 (CC BY-SA)</p>`:
+  ${lvCard()}${S.tab==='solo'?`<p class="lab">난이도</p>${levels(S.level)}<p class="lab">초성게임 시간</p>${secSeg(S.secs)}<p class="lab">컴퓨터와 겨룰 게임</p>${Object.keys(G).map(m=>card(m)).join('')}<p class="note">낱말 뜻 일부: 위키낱말사전, 위키백과, 우리말샘 (CC BY-SA)</p>`:
   `${recCard()}<p class="lab">내 이름</p><input class="field" id="nick" maxlength="8" placeholder="상대에게 보일 별명" value="${esc(S.nick)}" autocomplete="off">
    <p class="lab">방 만들기</p><div class="seg" role="group" aria-label="방 종류"><button data-p="0" class="${S.pub?'':'on'}">비밀방</button><button data-p="1" class="${S.pub?'on':''}">공개방</button></div><p class="note" style="margin-bottom:10px">${S.pub?'목록에 별명과 승률이 보이고 누구나 들어올 수 있어요.':'방 번호를 아는 친구만 들어올 수 있어요.'}</p><button class="btn" id="mk">방 만들기</button>
    <p class="lab">방 번호로 들어가기</p><form class="row" id="jn"><input class="field" id="code" inputmode="numeric" maxlength="6" placeholder="방 번호 6자리" autocomplete="off"><button class="btn">들어가기</button></form>
@@ -68,13 +77,13 @@ function home(){leave();const fresh=scr!=='home';scr='home';menu();if(S.tab!=='d
   $$('[data-t]').forEach(b=>b.onclick=()=>{if(b.dataset.t==='music')return musicPage();S[b.dataset.t]=!S[b.dataset.t];save();home();Snd.fx('good');toast((b.dataset.t==='music'?'음악':'효과음')+(S[b.dataset.t]?' 켬':' 끔'))});
   $$('[data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;save();home()});
   $$('[data-l]').forEach(b=>b.onclick=()=>{S.level=b.dataset.l;save();home()});
-  $$('[data-s]').forEach(b=>b.onclick=()=>{S.secs=+b.dataset.s;save();home()});$$('[data-p]').forEach(b=>b.onclick=()=>{S.pub=b.dataset.p==='1';save();const y=$('.scroll').scrollTop;home();$('.scroll').scrollTop=y});if($('#rec'))$('#rec').onclick=recPage;
+  $$('[data-s]').forEach(b=>b.onclick=()=>{S.secs=+b.dataset.s;save();home()});$$('[data-p]').forEach(b=>b.onclick=()=>{S.pub=b.dataset.p==='1';save();const y=$('.scroll').scrollTop;home();$('.scroll').scrollTop=y});if($('#rec'))$('#rec').onclick=recPage;$('#lvl').onclick=rankPage;
   $$('[data-g]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.g;save();solo()});
   if($('#nick'))$('#nick').oninput=e=>{S.nick=e.target.value;save()};
   if($('#mk'))$('#mk').onclick=()=>host();
   if($('#jn'))$('#jn').onsubmit=e=>{e.preventDefault();const c=$('#code').value.replace(/\D/g,'');if(c.length!==6)return toast('방 번호 6자리를 넣어 주세요');join(c)};
 }
-function solo(){stopList();duel=false;me=0;names=['나','컴퓨터'];startGame(S.mode,S.level,S.secs)}
+function solo(){stopList();duel=false;me=0;names=['나','컴퓨터'];lvs=[myLv(),0];startGame(S.mode,S.level,S.secs)}
 
 /* 초대 대결 */
 // 방 채팅: 대결 방과 결과 화면에서 쓴다. 대화는 저장하지 않고 방을 나가면 사라진다
@@ -101,10 +110,10 @@ const cbs={chat:hearTalk,net(up){const n=$('#net');if(n&&P.length<2)n.textConten
   gone(l){const q=who(l.id);if(q)q.g=true;tellP();warnUI()},back(l){const q=who(l.id);if(q)q.g=false;tellP();warnUI()},
   kicked(){toast('방장이 내보낸 방이에요');home()},
   lost(why,l){const q=who(l.id),n=q?q.n:'친구';if(room.host){P=P.filter(x=>x!==q);const m=why==='left'?`${n}님이 나갔어요`:`${n}님과 연결이 끊어졌어요`;addTalk({s:1,t:m});toast(m);tellP();warnUI();if(eng&&!eng.over&&l.seat)eng.leave(l.seat,why);readyUI();return}
-    room=null;const live=why==='left'&&view&&view.live,two=names.length<3,win=live&&two&&view.fin===undefined;if(live&&(two||view.fin!==undefined))settle(0);if(view)view.live=false;const m=win?`${n}님이 나가서 내가 이겼어요!`:why==='kick'?'방장이 나를 방에서 내보냈어요':why==='left'?`${two?n+'님이':'방장이'} 나갔어요`:'방장과 연결이 끊어졌어요';home();toast(m)}};
+    room=null;const live=why==='left'&&view&&view.live,two=names.length<3,win=live&&two&&view.fin===undefined;let xp=0;if(live&&(two||view.fin!==undefined)){xp=earn(view.fin??0).p;settle(0)}if(view)view.live=false;const m=win?`${n}님이 나가서 내가 이겼어요!`:why==='kick'?'방장이 나를 방에서 내보냈어요':why==='left'?`${two?n+'님이':'방장이'} 나갔어요`:'방장과 연결이 끊어졌어요';home();toast(m+(xp?` (+${xp}점)`:''))}};
 /* 방 사람들: P[0]은 방장. {id,n 이름,r [승,패],rd 준비,g 연결 끊김}. 방장이 바뀔 때마다 모두에게 알린다 */
 const who=id=>P.find(x=>x.id===id),others=()=>P.filter(x=>room&&x.id!==room.id),hue=id=>Math.max(1,others().findIndex(x=>x.id===id)+1);
-const recIn=r=>Array.isArray(r)?r.slice(0,2).map(x=>num(x,99999)):null;
+const recIn=r=>Array.isArray(r)?[...r.slice(0,2).map(x=>num(x,99999)),num(r[2],MAXL)]:null;
 function tellP(){if(room&&room.host)room.send({ps:P.map(x=>({i:x.id,n:x.n,r:x.r,rd:!!x.rd,g:!!x.g}))})}
 function warnUI(){$('.warn',document)?.remove();const g=others().filter(x=>x.g);if(!g.length)return;const d=document.createElement('div');d.className='warn';d.textContent=g.length>1?`친구 ${g.length}명의 연결을 기다리고 있어요`:`${g[0].n}님 연결을 기다리고 있어요`;document.body.append(d)}
 // 준비: 손님이 모두 '준비'를 눌러야 방장이 시작할 수 있다. 게임을 바꾸거나 한 판이 끝나면 풀린다(lob.n이 달라진다)
@@ -142,11 +151,11 @@ function gotP(a){if(!Array.isArray(a)||a.length<2||a.length>MAXP)return;const n=
 function join(code){leave();stopList();me=1;duel=true;heardAt={};talk=[];room=new Room(code,false,nick(),{...cbs,join(n,r,l){P=[{id:l.id,n,r:recIn(r)},{id:room.id,n:nick(),r:myRec()}];meet(n);lobby()},
     full(w){toast(w==='play'?'지금 게임 중인 방이에요. 끝나면 들어갈 수 있어요':w==='old'?'새 버전으로 바꾸면 들어갈 수 있어요':'자리가 다 찬 방이에요');home()},none(){toast('방을 찾지 못했어요. 번호와 인터넷 연결을 확인해 주세요');home()},
     data(d){if(d.ps)gotP(d.ps);if(d.lobby){if(!okLob(d.lobby))return;if(ready&&d.lobby.n!==lob.n){ready=false;if(!d.back)toast('방장이 게임을 바꿔서 준비가 풀렸어요')}lob=d.lobby;if(d.back&&scr==='game'){endGame();$('#ask')?.remove();lobby()}else if(scr==='lobby')lobby()}
-      if(d.start&&okLob(d.start)){lob=d.start;ready=false;const ok=Array.isArray(d.names)&&d.names.length>1&&d.names.length<=MAXP&&d.me>0&&d.me<d.names.length;me=ok?Math.floor(d.me):1;names=ok?d.names.map(x=>String(x).slice(0,9)):[P[0].n,nick()];startGame(d.start.mode,d.start.level,d.start.secs)}if(d.ev&&tidy(d.ev)&&!echo(d.ev))onEv(d.ev)}},myRec());lobby()}
+      if(d.start&&okLob(d.start)){lob=d.start;ready=false;const ok=Array.isArray(d.names)&&d.names.length>1&&d.names.length<=MAXP&&d.me>0&&d.me<d.names.length;me=ok?Math.floor(d.me):1;names=ok?d.names.map(x=>String(x).slice(0,9)):[P[0].n,nick()];lvs=names.map((_,i)=>i===me?myLv():num(Array.isArray(d.lv)?d.lv[i]:i?0:P[0].r&&P[0].r[2],MAXL));startGame(d.start.mode,d.start.level,d.start.secs)}if(d.ev&&tidy(d.ev)&&!echo(d.ev))onEv(d.ev)}},myRec());lobby()}
 const RULE={chain:'돌아가며 이어 말해요. 시간을 두 번 놓치면 탈락!',cross:'사람이 많을수록 판이 커져요.',chosung:'가장 많이 쓴 사람이 이겨요.',slang:'가장 먼저 맞힌 사람만 10점!',idiom:'가장 먼저 맞힌 사람만 10점!'};
 function lobby(){const w=P.length<2,fresh=scr!=='lobby'||$('#app-peer')?.dataset.n!==String(w);scr='lobby';menu();announce();const h=room.host,dis=h?'':'disabled',pr=r=>r&&r[0]+r[1]?`승률 ${rate(r)}%`:'첫 대결',had=fresh?[]:$$('.who').map(x=>x.dataset.id);
   const setup=`<p class="lab">${h?'게임을 골라 주세요':'방장이 게임을 고르고 있어요'}</p>${Object.keys(G).map(m=>card(m,m===lob.mode?'sel':'dim',dis)).join('')}${P.length>2?`<p class="note rule">${P.length}명이 하면: ${RULE[lob.mode]}</p>`:''}<p class="lab">난이도</p>${levels(lob.level,dis)}${lob.mode==='chosung'?`<p class="lab">제한 시간</p>${secSeg(lob.secs,dis)}`:''}`;
-  const slot=x=>{const mine=x.id===room.id,s=x.g?'연결 중…':x.rd?'준비 완료':x===P[0]?'방장':pr(mine?myRec():x.r),c=mine?0:hue(x.id);return `<div class="pl who k${c} ${x.rd?'ok':''}" data-id="${esc(x.id)}">${face(c,fresh?'happy':'idle')}<span><b>${esc(x.n)}</b><small>${s}</small></span>${h&&!mine?`<button class="kick" data-x="${esc(x.id)}" aria-label="${esc(x.n)}님 내보내기">${I.x}</button>`:''}</div>`};
+  const slot=x=>{const mine=x.id===room.id,s=x.g?'연결 중…':x.rd?'준비 완료':x===P[0]?'방장':pr(mine?myRec():x.r),c=mine?0:hue(x.id),lv=mine?myLv():x.r&&x.r[2];return `<div class="pl who k${c} ${x.rd?'ok':''}" data-id="${esc(x.id)}">${faceB(c,fresh?'happy':'idle',lv)}<span><b>${esc(x.n)}</b>${lv?`<small class="lv">Lv.${lv} ${rankName(lv)}</small>`:''}<small>${s}</small></span>${h&&!mine?`<button class="kick" data-x="${esc(x.id)}" aria-label="${esc(x.n)}님 내보내기">${I.x}</button>`:''}</div>`};
   const seats=[...P].sort((a,b)=>(b.id===room.id)-(a.id===room.id)).map(slot).join('')+(P.length<MAXP?`<button class="pl who seat" id="inv"><span><b>+ 초대</b><small>${room.code}</small></span></button>`:'');
   // 채팅을 치는 중에 방장이 설정을 바꿔도 입력하던 글이 사라지지 않게, 채팅창은 두고 위쪽만 새로 그린다
   const keep=!fresh&&!w&&$('.scroll.lob')&&$('#app>.chat'),y0=!fresh&&$('.scroll')?$('.scroll').scrollTop:0,html=`<div class="scroll lob ${fresh?'enter':''}"><i id="app-peer" hidden></i><div class="top"><h2>${w&&!h?'방 들어가기':w?(S.pub?'공개방':'비밀방'):`대결 방 ${P.length}/${MAXP}`}</h2><button class="ib" id="out" aria-label="나가기">${I.x}</button></div>
@@ -161,13 +170,13 @@ function lobby(){const w=P.length<2,fresh=scr!=='lobby'||$('#app-peer')?.dataset
     if(window.Android)return Android.share(t);try{if(navigator.share)return await navigator.share({text:t});await navigator.clipboard.writeText(t);toast('초대 글을 복사했어요')}catch(e){}};
   if(h){const ch=(k,v)=>{if(lob[k]===v)return;lob[k]=v;lob.n++;P.forEach(x=>x.rd=false);S[k]=v;save();if(!w){room.send({lobby:lob});tellP()}lobby()};
     $$('[data-g]').forEach(b=>b.onclick=()=>ch('mode',b.dataset.g));$$('[data-l]').forEach(b=>b.onclick=()=>ch('level',b.dataset.l));$$('[data-s]').forEach(b=>b.onclick=()=>ch('secs',+b.dataset.s));if($('#go'))$('#go').onclick=begin}}
-function begin(){if(!room||!room.host)return;if(!canGo())return toast(goText(''));lob.n++;P.forEach(x=>x.rd=false);names=P.map(x=>x.n);me=0;
-  P.forEach((x,i)=>{const l=i&&linkOf(x);if(l){l.seat=i;room.send({start:lob,me:i,names},l)}});startGame(lob.mode,lob.level,lob.secs);announce();tellP()}
+function begin(){if(!room||!room.host)return;if(!canGo())return toast(goText(''));lob.n++;P.forEach(x=>x.rd=false);names=P.map(x=>x.n);lvs=P.map((x,i)=>i?(x.r&&x.r[2])||0:myLv());me=0;
+  P.forEach((x,i)=>{const l=i&&linkOf(x);if(l){l.seat=i;room.send({start:lob,me:i,names,lv:lvs},l)}});startGame(lob.mode,lob.level,lob.secs);announce();tellP()}
 
 /* 게임 화면 */
 function startGame(mode,level,secs){endGame();Snd.stop();scr='game';awake(true);const N=names.length,hp=mode==='chain'&&N>2,seat=[me,...names.map((_,i)=>i).filter(i=>i!==me)];
-  view={mode,level,hp,out:{},score:names.map(()=>hp?2:0),hist:[],dl:0,total:1,sel:0,words:null,live:duel,combo:0,stage:0,ah:[]};track();Snd.pops=0;
-  app.innerHTML=`<div class="gh"><div class="gt n${N}${hp?' hp':''}"><button class="ib" id="quit" aria-label="그만하기">${I.x}</button>${seat.map(p=>`<div class="sc k${side(p)}" id="s${p}">${face(side(p))}<span class="nm">${esc(names[p])}</span><b>${pt(hp?2:0)}</b></div>`).join('')}</div><div class="time"><span id="rd"></span><div class="bar"><i></i></div><em id="tm"></em></div></div>
+  lob0={secs};view={mode,level,hp,out:{},score:names.map(()=>hp?2:0),hist:[],dl:0,total:1,sel:0,words:null,live:duel,combo:0,stage:0,ah:[]};track();Snd.pops=0;
+  app.innerHTML=`<div class="gh"><div class="gt n${N}${hp?' hp':''}"><button class="ib" id="quit" aria-label="그만하기">${I.x}</button>${seat.map(p=>`<div class="sc k${side(p)}" id="s${p}">${N>2?face(side(p)):faceB(side(p),'idle',lvs[p])}<span class="nm">${N>2?badge(lvs[p]):''}${esc(names[p])}</span><b>${pt(hp?2:0)}</b></div>`).join('')}</div><div class="time"><span id="rd"></span><div class="bar"><i></i></div><em id="tm"></em></div></div>
   ${quiz(mode)?'<div class="stage qs"><p class="era"></p><p class="say"></p><div class="qz"></div><p class="mean"></p></div><div class="opts"></div>':mode==='cross'?'<div class="gw"><div class="grid"></div></div><div class="clue"><button id="pv" aria-label="이전 문제">‹</button><p></p><button id="nx" aria-label="다음 문제">›</button></div><div class="list"></div>':
    `<div class="stage">${mode==='chain'?'<div class="hist"></div>':''}<p class="say"></p><div id="tl"></div>${mode==='chain'?'<p class="mean"></p><p class="combo"></p>':''}<p class="hint"></p><p class="why"></p>${mode==='chosung'?`<div class="cols n${N}">${seat.map(p=>`<div id="c${side(p)}"></div>`).join('')}</div>`:''}</div>`}
   ${quiz(mode)?'':`<form class="ans"><input class="field" id="in" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" maxlength="12" placeholder="낱말을 입력하세요" aria-label="답"><button class="btn">확인</button></form>`}`;
@@ -197,7 +206,7 @@ function ahead(m){const w=String(m.w||'').normalize('NFC').replace(/\s/g,'').sli
 // 먼저 보여 준 결과가 심판에게서 다시 오면 넘기고, 심판 판정이 다르면 되돌린다
 function echo(v){if(!view||v.p!==me)return false;const A=view.ah,take=k=>{const i=A.indexOf(k);if(i<0)return false;A.splice(i,1);return true};
   if(['bad','said','cok','pick'].includes(v.e)&&take(v.e+':'+(v.w??v.k))){if(v.score)setScore(v.score);return true}
-  if(v.e==='bad'){if(take('said:'+v.w)){view.hist=view.hist.filter(h=>h.w!==v.w);hist();$('#tl').innerHTML=tiles(view.word,'',true);view.turn=me;view.dl=view.dl0;turnOn(true)}
+  if(v.e==='bad'){if(take('said:'+v.w)){view.said--;view.hist=view.hist.filter(h=>h.w!==v.w);hist();$('#tl').innerHTML=tiles(view.word,'',true);view.turn=me;view.dl=view.dl0;turnOn(true)}
     else if(take('cok:'+v.w))$$('#c0 span').find(x=>x.textContent===v.w)?.remove()}
   return false}
 function quitAsk(){if($('#ask',document))return;const pz=!duel&&eng&&!eng.over;if(pz)freeze();const d=document.createElement('div');d.className='over';d.id='ask';d.innerHTML=(pz?face(0,'idle')+'<h2>잠시 멈췄어요</h2><p class="mut">계속하면 남은 시간부터 이어져요.</p>':face(0,'sad')+'<h2>그만할까요?</h2>')+(view.live&&view.fin===undefined?'<p class="mut">지금 나가면 패배로 기록돼요.</p>':'')+'<button class="btn">계속하기</button><button class="btn g">나가기</button>';app.append(d);const[a,b]=$$('button',d);a.onclick=()=>{d.remove();thaw();keys()};b.onclick=home}
@@ -223,7 +232,7 @@ function onEv(v){if(!view||scr!=='game')return;const mine=v.p===me;if(v.score)se
   ({round(){if(v.i>1)track();view.hist=[{w:v.word,c:''}];view.combo=0;view.turn=-1;hist();view.dl=0;$('#rd').textContent=v.i+'판';$('#tl').innerHTML=tiles(v.word,'',true);$('.hint').textContent='';$('.combo').textContent='';why('');turnOn(false);say('첫 낱말이에요');$$('.sc').forEach(x=>x.classList.remove('act'));all(p=>mood(p,'idle'));banner(v.i+'판',v.first===me?'내가 먼저 시작해요':`${sj(v.first)} 먼저 시작해요`,2000);showMean(v.word);Snd.fx('count')},
     turn(){view.turn=v.p;view.word=v.word;view.ah=[];setTime(v.time);$$('.sc').forEach(x=>x.classList.toggle('act',x.id==='s'+v.p));mood(v.p,'think');rest(v.p,p=>{if(!$('#s'+p+' .m-happy'))mood(p,'idle')});$('.hint').textContent='';why('');turnOn(mine);const h=v.heads.map(x=>`'${x}'`).join(' 또는 ');say(mine?`내 차례예요. ${h}(으)로 시작!`:`${sj(v.p)} 생각하고 있어요`);if(mine)Snd.fx('go')},
     hint(){if(mine)$('.hint').textContent='힌트  '+v.list.join('  ·  ')},
-    said(){if(mine&&guest()){view.dl0=view.dl;view.dl=0;view.turn=-1;turnOn(false)}$('.stamp',document)?.remove();view.hist.push({w:v.w,c:'h'+side(v.p)});hist();$('#tl').innerHTML=tiles(v.w,'t'+side(v.p),true);showMean(v.w);mood(v.p,'happy',1500);FX.burst($('#tl .last'),pal(v.p),mine?20:12,mine?7:5);view.combo++;const c=$('.combo');c.textContent=view.combo>=3?`${view.combo}번 이어졌어요!`:'';FX.again(c,'x');if(view.combo%5===0){FX.stamp(view.combo+'연속!','ok');FX.burst($('#tl'),2,40,9)}Snd.fx(mine?'good':'them')},
+    said(){if(mine)view.said=(view.said||0)+1;if(mine&&guest()){view.dl0=view.dl;view.dl=0;view.turn=-1;turnOn(false)}$('.stamp',document)?.remove();view.hist.push({w:v.w,c:'h'+side(v.p)});hist();$('#tl').innerHTML=tiles(v.w,'t'+side(v.p),true);showMean(v.w);mood(v.p,'happy',1500);FX.burst($('#tl .last'),pal(v.p),mine?20:12,mine?7:5);view.combo++;const c=$('.combo');c.textContent=view.combo>=3?`${view.combo}번 이어졌어요!`:'';FX.again(c,'x');if(view.combo%5===0){FX.stamp(view.combo+'연속!','ok');FX.burst($('#tl'),2,40,9)}Snd.fx(mine?'good':'them')},
     stuck(){view.dl=0;view.turn=-1;turnOn(false);$$('.sc').forEach(x=>x.classList.remove('act'));$('.hint').textContent='';why('');say(`'${v.heads[0]}'(으)로 시작하는 낱말이 없어요!`)},
     fresh(){view.hist.push({w:v.word,c:''});hist();$('#tl').innerHTML=tiles(v.word,'',true);showMean(v.word);say('새 낱말로 이어 가요');Snd.fx('count')},
     pass(){mood(v.p,'sad');why('컴퓨터: 모르겠어요!')},
@@ -255,11 +264,13 @@ function onEv(v){if(!view||scr!=='game')return;const mine=v.p===me;if(v.score)se
     end(){over(v)}
   })[v.e]?.()}
 function hist(){$('.hist').innerHTML=view.hist.slice(-8).map(h=>`<span class="${h.c}">${esc(h.w)}</span>`).join('')}
-function over(v){view.dl=0;app.classList.remove('rush');decide(v);const wasLive=view.live&&!v.cut,k=view.fin,rk=view.rk,many=names.length>2;if(wasLive)record(k);view.live=false;clearInterval(clock);Snd.stop();$('#in')?.blur();awake(false);const w=k===0,t=k===2;Snd.fx(t?'good':w?'win':'lose');$('#ask')?.remove();
+function over(v){view.dl=0;app.classList.remove('rush');decide(v);const wasLive=view.live&&!v.cut,k=view.fin,rk=view.rk,many=names.length>2,g=view.paid?null:earn(k);view.paid=1;if(wasLive)record(k);view.live=false;clearInterval(clock);Snd.stop();$('#in')?.blur();awake(false);const w=k===0,t=k===2;Snd.fx(t?'good':w?'win':'lose');$('#ask')?.remove();
   const box=p=>`<div class="pl k${side(p)}"><small>${many?rk[p]+'등 ':''}${esc(names[p])}</small><b>${view.out[p]?'나감':view.hp?(v.score[p]>0?'생존':'탈락'):v.score[p]}</b></div>`,row=names.map((_,p)=>p).sort((a,b)=>many?rk[a]-rk[b]||(b===me)-(a===me):(b===me)-(a===me));
-  const d=document.createElement('div');d.className='over res'+(many?' many':'');d.innerHTML=`${face(0,t?'idle':w?'happy':'sad')}<div class="big">${t?'무승부':w?'승리!':many?rk[me]+'등':'아쉬워요'}</div><p class="mut">${v.cut?'친구와 연결이 끊어져서 전적에는 넣지 않았어요':`${G[view.mode].t} · ${view.level==='easy'?'초급':'중급'}${wasLive?` · 내 전적 ${wl(REC().all)} (승률 ${rate(REC().all)}%)`:''}`}</p><div class="vs">${row.map(box).join('')}</div>
-  ${guest()?readyBtn():`<button class="btn ${duel&&!canGo()?'w8':''}" id="ag">${duel?esc(goText('한 판 더')):'한 판 더'}</button>`}${duel&&!guest()?'<div class="row two"><button class="btn g" id="lb">대기실로</button><button class="btn g" id="hm">처음으로</button></div>':'<button class="btn g" id="hm">처음으로</button>'}`;if(duel&&room)d.append(chatBox());app.append(d);if(w)FX.rain();
+  const d=document.createElement('div');d.className='over res'+(many?' many':'');d.innerHTML=`${face(0,t?'idle':w?'happy':'sad')}<div class="big">${t?'무승부':w?'승리!':many?rk[me]+'등':'아쉬워요'}</div><p class="mut">${v.cut?'친구와 연결이 끊어져서 전적에는 넣지 않았어요':`${G[view.mode].t} · ${view.level==='easy'?'초급':'중급'}${wasLive?` · 내 전적 ${wl(REC().all)} (승률 ${rate(REC().all)}%)`:''}`}</p>${g?`<div class="xp">${badge(g.b.l)}<span><b>Lv.${g.b.l} ${rankName(g.b.l)}</b>${lvBar(g.b)}</span><em>+${g.p}점</em></div>`:''}<div class="vs">${row.map(box).join('')}</div>
+  ${guest()?readyBtn():`<button class="btn ${duel&&!canGo()?'w8':''}" id="ag">${duel?esc(goText('한 판 더')):'한 판 더'}</button>`}${duel&&!guest()?'<div class="row two"><button class="btn g" id="lb">대기실로</button><button class="btn g" id="hm">처음으로</button></div>':'<button class="btn g" id="hm">처음으로</button>'}`;if(duel&&room)d.append(chatBox());app.append(d);if(w)FX.rain();if(g&&g.up)setTimeout(()=>{if(d.isConnected)levelUp(g)},900);
   if($('#ag'))$('#ag').onclick=()=>duel?begin():solo();bindReady();if($('#lb'))$('#lb').onclick=()=>{endGame();lob.n++;P.forEach(x=>x.rd=false);room.send({lobby:lob,back:1});tellP();lobby()};$('#hm').onclick=home}
+
+function levelUp(g){Snd.fx('win');vib(60);FX.rain();const l=g.b.l,d=document.createElement('div');d.className='over flash lup';d.innerHTML=`${badge(l,'huge')}<div class="big">${g.rank?rankName(l)+' 등극!':'레벨 업!'}</div><p class="say">Lv.${l} · ${emblem(l)}</p>`;d.onclick=()=>d.remove();app.append(d);setTimeout(()=>d.remove(),g.rank?3200:2000)}
 
 /* 십자말 판 */
 const cellsOf=o=>Array.from({length:o.len},(_,k)=>(o.x+(o.d?0:k))+','+(o.y+(o.d?k:0)));

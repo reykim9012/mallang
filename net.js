@@ -67,7 +67,7 @@ class Lobby{
   get up(){return this.m.some(x=>x.up)}
   static ok(o){return o&&/^\d{6}$/.test(o.code)&&['chain','cross','chosung','slang','idiom'].includes(o.mode)&&['easy','mid'].includes(o.level)}
   recv(o){if(this.info||!Lobby.ok(o))return;if(o.k==='close')this.rooms.delete(o.code);else if(o.k==='open'){if(!this.rooms.has(o.code)&&this.rooms.size>=40)return;
-      const n=x=>Math.max(0,Math.min(99999,Math.floor(Number(x))||0));this.rooms.set(o.code,{code:o.code,mode:o.mode,level:o.level,nick:String(o.nick||'친구').slice(0,8),w:n(o.w),l:n(o.l),p:Math.max(1,Math.min(MAXP,n(o.p)||1)),t:Date.now()})}this.draw()}
+      const n=x=>Math.max(0,Math.min(99999,Math.floor(Number(x))||0));this.rooms.set(o.code,{code:o.code,mode:o.mode,level:o.level,nick:String(o.nick||'친구').slice(0,8),w:n(o.w),l:n(o.l),p:Math.max(1,Math.min(MAXP,n(o.p)||1)),lv:Math.min(54,n(o.lv)),t:Date.now()})}this.draw()}
   tell(k='open'){this.m.forEach(x=>x.pub({...this.info,k}))}
   open(info){this.info=info;this.tell()}
   draw(){const t=Date.now();for(const [c,r] of this.rooms)if(t-r.t>9000)this.rooms.delete(c);this.cb&&this.cb([...this.rooms.values()])}
