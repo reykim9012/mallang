@@ -2,7 +2,8 @@
 // 끝말잇기 제한 시간(초): 차례가 바뀔 때마다 한 칸씩 줄고 3초에서 멈춘다
 const CHAIN_SECS=[15,13,11,10,9,8,7,6,5,4,3];
 class Engine{
-  constructor(mode,level,emit,bot,secs=60){Object.assign(this,{mode,level,secs:[15,30,60,90,120].includes(secs)?secs:60,easy:level==='easy',emit,bot,score:[0,0],T:new Set(),held:false,busy:[0,0],over:false});
+  constructor(mode,level,emit,bot,secs=60,n=2){const hp=mode==='chain'&&n>2,fill=v=>Array(n).fill(v); // hp: 셋 이상의 끝말잇기는 목숨 두 개로 겨룬다
+    Object.assign(this,{mode,n,hp,on:fill(true),gone:fill(false),dead:[],rk:null,level,secs:[15,30,60,90,120].includes(secs)?secs:60,easy:level==='easy',emit,bot,score:fill(hp?2:0),T:new Set(),held:false,busy:fill(0),over:false});
     this.after(200,()=>this[mode]())}
   after(ms,f){const t={f,left:ms};this.T.add(t);if(!this.held)this.arm(t)}
   arm(t){t.at=performance.now();t.id=setTimeout(()=>{this.T.delete(t);if(!this.over)t.f()},t.left)}
@@ -12,18 +13,28 @@ class Engine{
   resume(){if(!this.held)return;this.held=false;this.T.forEach(t=>this.arm(t))}
   stop(){this.over=true;this.clr()}
   bad(p,w,why){this.emit({e:'bad',p,w,why})}
-  finish(){const [a,b]=this.score;this.emit({e:'end',score:this.score,win:a===b?-1:a>b?0:1});this.stop()}
+  // 다음 차례: 탈락했거나 나간 사람은 건너뛴다
+  next(p){for(let i=1;i<=this.n;i++){const q=(p+i)%this.n;if(this.on[q])return q}return p}
+  // 등수(1부터, 같으면 같은 등수). 나간 사람은 맨 뒤, 목숨 방식은 늦게 탈락할수록 앞
+  rank(){const v=this.score.map((s,i)=>this.gone[i]?-1:this.hp&&!this.on[i]?this.dead.indexOf(i):this.hp?99:s);return v.map(x=>1+v.filter(y=>y>x).length)}
+  settle(){return this.rk=this.rk||this.rank()}
+  finish(cut){const rank=this.settle(),top=rank.filter(x=>x===1).length;this.emit({e:'end',score:this.score,win:top>1?-1:rank.indexOf(1),rank,...(cut?{cut}:{})});this.stop()}
+  // 누가 나가면 남은 사람끼리 이어 하고, 혼자 남으면 끝낸다. 연결이 끊긴 것이면(cut) 전적에 넣지 않는다
+  leave(p,why){if(this.over||this.gone[p])return;this.gone[p]=true;this.on[p]=false;this.emit({e:'gone',p});if(this.rk)return;
+    if(this.gone.filter(x=>!x).length<2)return this.finish(why==='left'?0:1);
+    if(this.mode==='chain'){if(this.on.filter(x=>x).length<2)return this.finish();if(this.p===p){this.clr();this.tid++;this.turn(p)}}
+    else if(quiz(this.mode)&&this.live&&!this.open.some((o,i)=>o&&this.on[i]))this.qEnd(-1)}
   input(p,m){if(this.over||this.held||!m)return;if(quiz(this.mode))return this.slangIn(p,m.k);const f=x=>String(x||'').normalize('NFC').replace(/\s/g,'').slice(0,12);
     if(m.pre)return this.warm(p,f(m.pre));const w=f(m.w);if(!w)return;this[this.mode+'In'](p,w,m)}
   // 아직 치고 있는 낱말을 미리 찾아 둔다
   warm(p,w){if(w.length<2||!isHangul(w)||known(w))return;if(this.mode==='chain'?p!==this.p||!linked(this.word,w):this.mode!=='chosung'||cho(w)!==this.c)return;ONLINE.word(w)}
 
-  /* 끝말잇기: 3판 2선승 */
-  chain(){this.used=new Set();this.first=this.round?1-this.first:rnd(2);this.round=(this.round||0)+1;this.turnN=0;
+  /* 끝말잇기: 둘이면 3판 2선승, 셋 이상이면 시간을 두 번 놓친 사람이 탈락하고 마지막까지 남으면 승리 */
+  chain(){this.used=new Set();this.first=this.round?this.next(this.first):rnd(this.n);this.round=(this.round||0)+1;this.turnN=0;
     const w=this.seed();this.used.add(w);this.word=w;this.clr();
     this.emit({e:'round',i:this.round,score:this.score,word:w,first:this.first});this.after(2600,()=>this.turn(this.first))}
   seed(){return pick(XPOOL.filter(([x])=>x.length<4&&!this.used.has(x)&&goods(x,this.used).length>12))[0]}
-  async turn(p){this.p=p;this.turnN++;const id=this.tid=(this.tid||0)+1,k=this.turnN-1;this.clr();this.late=false;
+  async turn(p){if(!this.on[p])p=this.next(p);this.p=p;this.turnN++;const id=this.tid=(this.tid||0)+1,k=this.turnN-1;this.clr();this.late=false;
     this.limit=1000*CHAIN_SECS[Math.min(k,CHAIN_SECS.length-1)];
     this.emit({e:'turn',p,word:this.word,heads:heads(this.word[this.word.length-1]),time:this.limit});
     this.after(this.limit+(p&&!this.bot?1500:150),()=>{if(this.busy[p])this.late=true;else this.lose(p)});
@@ -44,10 +55,10 @@ class Engine{
       if(!e)w=shuffle(c).slice(0,4).sort((a,b)=>goods(a).length-goods(b).length).find(x=>nexts(x,this.used).length>2)||w;
       if(!goods(w).length)w=c.find(x=>goods(x).length)||w;
       this.accept(1,w)};go()}
-  accept(p,w){this.used.add(w);this.word=w;this.emit({e:'said',p,w});if(nexts(w,this.used).length)return this.turn(1-p);
+  accept(p,w){this.used.add(w);this.word=w;this.emit({e:'said',p,w});if(nexts(w,this.used).length)return this.turn(this.next(p));
     // 치킨·구름처럼 이을 낱말이 없는 말도 받아 준다. 대신 새 낱말을 내서 다음 사람이 이어 간다
     this.clr();this.tid++;this.p=-1;this.emit({e:'stuck',p,heads:heads(w[w.length-1])});
-    this.after(1700,()=>{const n=this.seed();this.used.add(n);this.word=n;this.emit({e:'fresh',p:1-p,word:n});this.after(1100,()=>this.turn(1-p))})}
+    this.after(1700,()=>{const n=this.seed();this.used.add(n);this.word=n;this.emit({e:'fresh',p:this.next(p),word:n});this.after(1100,()=>this.turn(this.next(p)))})}
   async chainIn(p,w){if(p!==this.p)return;const id=this.tid;
     if(!isHangul(w))return this.bad(p,w,'한글 낱말만 쓸 수 있어요');if(w.length<2)return this.bad(p,w,'두 글자 이상이어야 해요');
     if(!linked(this.word,w))return this.bad(p,w,`'${heads(this.word[this.word.length-1]).join("' 또는 '")}'(으)로 시작해야 해요`);
@@ -58,13 +69,13 @@ class Engine{
     if(this.over||this.tid!==id)return;
     if(v===1)return this.accept(p,w);
     this.bad(p,w,v===0?'사전에 없는 낱말이에요':'앱 사전에 없고 인터넷 확인도 안 돼요');if(this.late&&!this.busy[p])this.lose(p)}
-  lose(p){this.clr();this.tid++;this.p=-1;this.score[1-p]++;const ex=nexts(this.word,this.used).filter(x=>CLUE.has(x)),ot=goods(this.word,this.used);
-    this.emit({e:'rend',lose:p,score:this.score,ex:shuffle(ex.length?ex:ot).slice(0,2)});
-    this.after(3500,()=>Math.max(...this.score)>=2?this.finish():this.chain())}
+  lose(p){this.clr();this.tid++;this.p=-1;if(this.hp){if(--this.score[p]<1){this.on[p]=false;this.dead.push(p)}}else this.score[1-p]++;const fin=this.hp?this.on.filter(x=>x).length<2:Math.max(...this.score)>=2,ex=nexts(this.word,this.used).filter(x=>CLUE.has(x)),ot=goods(this.word,this.used);
+    this.emit({e:'rend',lose:p,score:this.score,ex:shuffle(ex.length?ex:ot).slice(0,2),...(fin?{rank:this.settle()}:{})});
+    this.after(3500,()=>fin?this.finish():this.chain())}
 
-  /* 십자말: 퍼즐 3개, 먼저 맞힌 사람이 점수 */
-  cross(){this.clr();this.pi=(this.pi||0)+1;this.avoid=this.avoid||new Set();const z=this.z=makeCross(this.avoid);z.words.forEach(o=>this.avoid.add(o.w));this.done=z.words.map(()=>-1);
-    this.limit=this.easy?200000:150000;
+  /* 십자말: 퍼즐 3개, 먼저 맞힌 사람이 점수. 사람이 많으면 판도 커진다 */
+  cross(){this.clr();this.pi=(this.pi||0)+1;this.avoid=this.avoid||new Set();const z=this.z=makeCross(this.avoid,this.n);z.words.forEach(o=>this.avoid.add(o.w));this.done=z.words.map(()=>-1);
+    this.limit=(this.easy?200000:150000)*(this.n>2?1.2:1);
     this.emit({e:'puz',i:this.pi,W:z.W,H:z.H,score:this.score,time:this.limit,words:z.words.map(o=>({x:o.x,y:o.y,d:o.d,n:o.n,len:o.w.length,clue:o.clue,h:hs(o.w),cho:this.easy?cho(o.w):''}))});
     this.after(this.limit+200,()=>this.crossEnd());if(this.bot)this.botCross()}
   botCross(){this.after(this.easy?4500+rnd(4500):3000+rnd(3500),()=>{const l=this.done.map((d,i)=>d<0?i:-1).filter(i=>i>=0);if(!l.length)return;
@@ -76,7 +87,7 @@ class Engine{
   crossIn(p,w,m){if(!this.z||this.resting)return;let i=this.done[m.i]===-1&&this.z.words[m.i].w===w?m.i:this.z.words.findIndex((o,k)=>o.w===w&&this.done[k]<0);
     if(i<0)return this.done[m.i]>=0?this.bad(p,w,'이미 맞힌 칸이에요'):this.bad(p,w,'땡! 다시 해 보세요');this.solve(p,i)}
   solve(p,i){this.done[i]=p;this.score[p]+=10;this.emit({e:'ok',p,i,w:this.z.words[i].w,score:this.score});if(this.done.every(d=>d>=0))this.crossEnd()}
-  crossEnd(){this.clr();this.resting=true;this.emit({e:'pend',i:this.pi,score:this.score,words:this.z.words.map(o=>o.w)});
+  crossEnd(){this.clr();this.resting=true;this.emit({e:'pend',i:this.pi,score:this.score,words:this.z.words.map(o=>o.w),...(this.pi>=3?{rank:this.settle()}:{})});
     this.after(3700,()=>{this.resting=false;this.pi>=3?this.finish():this.cross()})}
 
   /* 초성게임: 제한 시간 동안 같은 초성의 낱말을 더 많이 쓰기. 먼저 쓴 사람만 점수 */
@@ -97,7 +108,7 @@ class Engine{
     this.emit({e:'chk',p,w});const v=await checkWord(w);if(this.over||!this.live)return;
     if(this.used.has(w))return this.bad(p,w,'상대가 먼저 썼어요');
     v===1?this.choOk(p,w):this.bad(p,w,v?'앱 사전에 없고 인터넷 확인도 안 돼요':'사전에 없는 낱말이에요')}
-  choEnd(){this.live=false;this.clr();const l=BYCHO[this.c].filter(x=>!this.used.has(x)&&GOOD.has(x));this.emit({e:'cend',score:this.score,ex:shuffle(l.filter(x=>CLUE.has(x))).concat(shuffle(l)).filter((x,i,a)=>a.indexOf(x)===i).slice(0,4)});this.after(3700,()=>this.finish())}
+  choEnd(){this.live=false;this.clr();const l=BYCHO[this.c].filter(x=>!this.used.has(x)&&GOOD.has(x));this.emit({e:'cend',score:this.score,rank:this.settle(),ex:shuffle(l.filter(x=>CLUE.has(x))).concat(shuffle(l)).filter((x,i,a)=>a.indexOf(x)===i).slice(0,4)});this.after(3700,()=>this.finish())}
 
   /* 신조어 퀴즈: 10문제. 먼저 맞힌 사람이 10점, 틀리면 그 문제는 더 고를 수 없다 */
   slang(){const seen=Engine.seen=(Engine.seen||[]).slice(-120),f=o=>shuffle(SLANG.filter(x=>x.o===o&&!seen.includes(x.w)));
@@ -116,7 +127,7 @@ class Engine{
     const far=shuffle(SLANG.filter(x=>x!==s&&[...two(x.m)].filter(b=>A.has(b)).length<2)),near=far.filter(x=>x.w.length===s.w.length);
     const o=k?[s.w,...[...near,...far].filter((x,i,l)=>l.indexOf(x)===i).slice(0,3).map(x=>x.w)]:[s.m,...s.f,far[0].m];return{k,o,q:k?s.m:s.w}}
   ask(){const s=this.q=this.qs[this.qi++],{k,o,q}=this.mode==='idiom'?this.idiomQ(s):this.slangQ(s),opts=shuffle(o);
-    this.a=opts.indexOf(o[0]);this.cutK=-1;this.open=[true,true];this.live=true;this.limit=this.easy?15000:10000;
+    this.a=opts.indexOf(o[0]);this.cutK=-1;this.open=this.on.map(()=>true);this.live=true;this.limit=this.easy?15000:10000;
     this.emit({e:'q',i:this.qi,n:this.qs.length,kind:k,q,opts,a:this.a,old:!!s.o,time:this.limit,score:this.score});
     this.after(this.limit+(this.bot?150:900),()=>this.qEnd(-1));
     if(this.easy)this.after(this.limit*.45,()=>{if(!this.live)return;const l=[0,1,2,3].filter(i=>i!==this.a&&!this.took.includes(i));if(l.length>1){this.cutK=pick(l);this.emit({e:'cut',k:this.cutK})}});
@@ -124,7 +135,7 @@ class Engine{
   botPick(){if(this.live&&this.open[1])this.hit(1,Math.random()<(this.easy?.5:.7)?this.a:pick([0,1,2,3].filter(i=>i!==this.a&&i!==this.cutK&&!this.took.includes(i))))}
   slangIn(p,k){if(this.live&&this.open[p]&&[0,1,2,3].includes(k)&&k!==this.cutK)this.hit(p,k)}
   hit(p,k){this.open[p]=false;this.took.push(k);const ok=k===this.a;if(ok)this.score[p]+=10;this.emit({e:'pick',p,k,ok,score:this.score});
-    if(ok||!this.open[0]&&!this.open[1])this.qEnd(ok?p:-1);else if(this.bot&&p===0)this.after(700,()=>this.botPick())}
-  qEnd(w){if(!this.live)return;this.live=false;this.clr();this.emit({e:'qend',w,a:this.a,i:this.qi,n:this.qs.length,word:this.q.w,han:this.q.h||'',mean:this.q.m,score:this.score});
+    if(ok||!this.open.some((o,i)=>o&&this.on[i]))this.qEnd(ok?p:-1);else if(this.bot&&p===0)this.after(700,()=>this.botPick())}
+  qEnd(w){if(!this.live)return;this.live=false;this.clr();this.emit({e:'qend',w,a:this.a,i:this.qi,n:this.qs.length,word:this.q.w,han:this.q.h||'',mean:this.q.m,score:this.score,...(this.qi>=this.qs.length?{rank:this.settle()}:{})});
     this.after(w<0?3000:2400,()=>this.qi>=this.qs.length?this.finish():this.ask())}
 }
