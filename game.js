@@ -17,8 +17,9 @@ class Engine{
 
   /* 끝말잇기: 3판 2선승 */
   chain(){this.used=new Set();this.first=this.round?1-this.first:rnd(2);this.round=(this.round||0)+1;this.turnN=0;
-    const w=pick(XPOOL.filter(([x])=>x.length<4&&goods(x).length>12))[0];this.used.add(w);this.word=w;this.clr();
+    const w=this.seed();this.used.add(w);this.word=w;this.clr();
     this.emit({e:'round',i:this.round,score:this.score,word:w,first:this.first});this.after(2600,()=>this.turn(this.first))}
+  seed(){return pick(XPOOL.filter(([x])=>x.length<4&&!this.used.has(x)&&goods(x,this.used).length>12))[0]}
   async turn(p){this.p=p;this.turnN++;const id=this.tid=(this.tid||0)+1,k=this.turnN-1;this.clr();this.late=false;
     this.limit=1000*CHAIN_SECS[Math.min(k,CHAIN_SECS.length-1)];
     this.emit({e:'turn',p,word:this.word,heads:heads(this.word[this.word.length-1]),time:this.limit});
@@ -40,15 +41,18 @@ class Engine{
       if(!e)w=shuffle(c).slice(0,4).sort((a,b)=>goods(a).length-goods(b).length).find(x=>nexts(x,this.used).length>2)||w;
       if(!goods(w).length)w=c.find(x=>goods(x).length)||w;
       this.accept(1,w)};go()}
-  accept(p,w){this.used.add(w);this.word=w;this.emit({e:'said',p,w});this.turn(1-p)}
+  accept(p,w){this.used.add(w);this.word=w;this.emit({e:'said',p,w});if(nexts(w,this.used).length)return this.turn(1-p);
+    // 치킨·구름처럼 이을 낱말이 없는 말도 받아 준다. 대신 새 낱말을 내서 다음 사람이 이어 간다
+    this.clr();this.tid++;this.p=-1;this.emit({e:'stuck',p,heads:heads(w[w.length-1])});
+    this.after(1700,()=>{const n=this.seed();this.used.add(n);this.word=n;this.emit({e:'fresh',p:1-p,word:n});this.after(1100,()=>this.turn(1-p))})}
   async chainIn(p,w){if(p!==this.p||this.busy[p])return;const id=this.tid;
     if(!isHangul(w))return this.bad(p,w,'한글 낱말만 쓸 수 있어요');if(w.length<2)return this.bad(p,w,'두 글자 이상이어야 해요');
     if(!linked(this.word,w))return this.bad(p,w,`'${heads(this.word[this.word.length-1]).join("' 또는 '")}'(으)로 시작해야 해요`);
     if(this.used.has(w))return this.bad(p,w,'이미 나온 낱말이에요');
-    this.busy[p]=true;if(!DICT.has(w))this.emit({e:'chk',p});let v,dead=false;try{v=await checkWord(w);if(v===1&&!nexts(w).length){const o=await ONLINE.nexts(w);dead=!o||!o.length}}finally{this.busy[p]=false}
+    this.busy[p]=true;if(!DICT.has(w))this.emit({e:'chk',p});let v;try{v=await checkWord(w)}finally{this.busy[p]=false}
     if(this.over||this.tid!==id)return;
-    if(v===1&&!dead)return this.accept(p,w);
-    this.bad(p,w,v===0?'사전에 없는 낱말이에요':v<0?'앱 사전에 없고 인터넷 확인도 안 돼요':'뒤를 이을 낱말이 없는 말이에요');if(this.late)this.lose(p)}
+    if(v===1)return this.accept(p,w);
+    this.bad(p,w,v===0?'사전에 없는 낱말이에요':'앱 사전에 없고 인터넷 확인도 안 돼요');if(this.late)this.lose(p)}
   lose(p){this.clr();this.tid++;this.p=-1;this.score[1-p]++;const ex=nexts(this.word,this.used).filter(x=>CLUE.has(x)),ot=goods(this.word,this.used);
     this.emit({e:'rend',lose:p,score:this.score,ex:shuffle(ex.length?ex:ot).slice(0,2)});
     this.after(3500,()=>Math.max(...this.score)>=2?this.finish():this.chain())}

@@ -137,6 +137,8 @@ function onEv(v){if(!view||scr!=='game')return;const mine=v.p===me;if(v.score)se
     turn(){view.turn=v.p;setTime(v.time);$$('.sc').forEach(x=>x.classList.toggle('act',x.id==='s'+v.p));mood(v.p,'think');if(!$('#s'+(1-v.p)+' .m-happy'))mood(1-v.p,'idle');$('.hint').textContent='';why('');turnOn(mine);const h=v.heads.map(x=>`'${x}'`).join(' 또는 ');say(mine?`내 차례예요. ${h}(으)로 시작!`:`${sj(v.p)} 생각하고 있어요`);if(mine)Snd.fx('go')},
     hint(){if(mine)$('.hint').textContent='힌트  '+v.list.join('  ·  ')},
     said(){$('.stamp',document)?.remove();view.hist.push({w:v.w,c:'h'+side(v.p)});hist();$('#tl').innerHTML=tiles(v.w,'t'+side(v.p),true);showMean(v.w);mood(v.p,'happy',1500);FX.burst($('#tl .last'),side(v.p),mine?20:12,mine?7:5);view.combo++;const c=$('.combo');c.textContent=view.combo>=3?`${view.combo}번 이어졌어요!`:'';FX.again(c,'x');if(view.combo%5===0){FX.stamp(view.combo+'연속!','ok');FX.burst($('#tl'),2,40,9)}Snd.fx(mine?'good':'them')},
+    stuck(){view.dl=0;view.turn=-1;turnOn(false);$$('.sc').forEach(x=>x.classList.remove('act'));$('.hint').textContent='';why('');say(`'${v.heads[0]}'(으)로 시작하는 낱말이 없어요!`)},
+    fresh(){view.hist.push({w:v.word,c:''});hist();$('#tl').innerHTML=tiles(v.word,'',true);showMean(v.word);say('새 낱말로 이어 가요');Snd.fx('count')},
     pass(){mood(v.p,'sad');why('컴퓨터: 모르겠어요!')},
     chk(){if(mine)why('사전에서 찾아보고 있어요…')},
     bad(){if(mine){Snd.fx('wrong');vib(80);FX.again($('.ans'),'shake');FX.stamp('땡!');mood(me,'sad',1100);if(view.mode==='cross')toast(v.why);else why(`${v.w}: ${v.why.replace(/^땡! /,'')}`)}else{mood(v.p,'sad',1100);FX.plus($('#s'+v.p+' b'),'땡!','p1');if(view.mode==='chain')why(`${duel?names[v.p]+'님':'컴퓨터'} 땡! (${v.w})`)}},
