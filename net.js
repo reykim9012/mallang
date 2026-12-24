@@ -50,7 +50,7 @@ class Room{
 class Lobby{
   constructor(cb){this.rooms=new Map();this.cb=cb;this.info=null;this.m=BROKERS.map(u=>new Mqtt(u,'mallang-word/v1/lobby',o=>this.recv(o),()=>{if(this.info)this.tell();else this.draw()}));this.iv=setInterval(()=>{if(this.info)this.tell();this.draw()},3000)}
   get up(){return this.m.some(x=>x.up)}
-  static ok(o){return o&&/^\d{6}$/.test(o.code)&&['chain','cross','chosung'].includes(o.mode)&&['easy','mid'].includes(o.level)}
+  static ok(o){return o&&/^\d{6}$/.test(o.code)&&['chain','cross','chosung','slang'].includes(o.mode)&&['easy','mid'].includes(o.level)}
   recv(o){if(this.info||!Lobby.ok(o))return;if(o.k==='close')this.rooms.delete(o.code);else if(o.k==='open'){if(!this.rooms.has(o.code)&&this.rooms.size>=40)return;
       const n=x=>Math.max(0,Math.min(99999,Math.floor(Number(x))||0));this.rooms.set(o.code,{code:o.code,mode:o.mode,level:o.level,nick:String(o.nick||'친구').slice(0,8),w:n(o.w),l:n(o.l),t:Date.now()})}this.draw()}
   tell(k='open'){this.m.forEach(x=>x.pub({...this.info,k}))}

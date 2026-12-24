@@ -16,17 +16,21 @@ const BYHEAD={},BYCHO={};
 for(const w of DICT){(BYHEAD[w[0]]=BYHEAD[w[0]]||[]).push(w);const c=cho(w);(BYCHO[c]=BYCHO[c]||[]).push(w)}
 const nexts=(w,used)=>heads(w[w.length-1]).flatMap(h=>BYHEAD[h]||[]).filter(x=>!used||!used.has(x));
 const goods=(w,used)=>nexts(w,used).filter(x=>GOOD.has(x));
+// 사이트를 거치지 않고 바로 판정할 수 있는 낱말(앱 사전 + 위키낱말사전 명사 목록)
+const NOUN=new Set(typeof NOUNS!=='undefined'?NOUNS:[]),known=w=>DICT.has(w)||NOUN.has(w);
+const hs=w=>{let h=7;for(const c of w)h=h*31+c.charCodeAt(0)|0;return h};
 const linked=(prev,w)=>heads(prev[prev.length-1]).includes(w[0]);
 // 온라인 사전(위키낱말사전, 없으면 위키백과) 확인. 1=명사, 0=없음, -1=확인 불가
 const ONLINE={cache:new Map(),
-  async get(q,site='wiktionary'){const c=new AbortController(),t=setTimeout(()=>c.abort(),3500);
+  async get(q,site='wiktionary',ms=3500){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
     try{const r=await fetch(`https://ko.${site}.org/w/api.php?`+new URLSearchParams({action:'query',format:'json',origin:'*',prop:'categories',cllimit:'max',...q}),{signal:c.signal});
       if(!r.ok) throw 0;return Object.values(((await r.json()).query||{}).pages||{})}finally{clearTimeout(t)}},
   noun:p=>(p.categories||[]).some(c=>/명사/.test(c.title)),
-  async word(w){if(this.cache.has(w))return this.cache.get(w);
-    try{let v=(await this.get({titles:w})).some(this.noun)?1:0;
-      if(!v)v=(await this.get({titles:w,redirects:'1'},'wikipedia')).some(p=>!('missing' in p)&&!(p.categories||[]).some(c=>/출생|사망|살아있는|음반|노래|싱글|텔레비전|방송|영화|웹툰|등장인물|기업|동음이의/.test(c.title)))?1:0;
-      this.cache.set(w,v);return v}catch(e){return -1}},
+  // 두 곳을 동시에 묻고 1.5초 안에 끝낸다. 치는 동안 미리 물어 두면(warm) 확인을 누를 때 답이 와 있다
+  word(w){if(this.cache.has(w))return this.cache.get(w);
+    const q=[this.get({titles:w,redirects:'1'},'wikipedia',1500).then(l=>l.some(p=>!('missing' in p)&&!(p.categories||[]).some(c=>/출생|사망|살아있는|음반|노래|싱글|텔레비전|방송|영화|웹툰|등장인물|기업|동음이의/.test(c.title))))];q.push(this.get({titles:w},'wiktionary',1500).then(l=>l.some(this.noun)));
+    const p=new Promise(r=>{let n=0,bad=0;const end=()=>{if(++n===q.length)r(bad?-1:0)};q.forEach(x=>x.then(v=>v?r(1):end(),()=>{bad++;end()}))});
+    this.cache.set(w,p);p.then(v=>{if(v<0)this.cache.delete(w)});return p},
   // 이 낱말 뒤에 이을 수 있는 온라인 낱말들. 확인 불가면 null
   async nexts(w){try{const out=[];for(const h of heads(w[w.length-1])){const p=await this.get({generator:'allpages',gapprefix:h,gaplimit:'50'});
       out.push(...p.filter(x=>x.title.length>1&&x.title.length<6&&isHangul(x.title)&&this.noun(x)).map(x=>x.title))}return out}catch(e){return null}}};
@@ -41,7 +45,7 @@ async function meaning(w){const m=meaningNow(w);if(m||meanCache.has(w))return m;
     for(const l of t.split('\n')){const x=/^#(?![:*#])\s*(.+)/.exec(l)||/^\*\s*'''[\d\-. ]+'''\s*(.+)/.exec(l);if(x){const c=cleanWiki(x[1]);if((c.match(/[가-힣]/g)||[]).length>=3){out=cut(c);break}}}
     if(!out){const q=(await ONLINE.get({prop:'extracts',exintro:'1',explaintext:'1',exsentences:'1',redirects:'1',titles:w},'wikipedia'))[0];if(q&&q.extract)out=cut(q.extract.replace(/\([^)]*\)/g,'').replace(/\s+/g,' ').trim())}
     meanCache.set(w,out)}catch(e){}return out}
-async function checkWord(w){return DICT.has(w)?1:ONLINE.word(w)}
+async function checkWord(w){return known(w)?1:ONLINE.word(w)}
 
 // 십자말 만들기: {W,H,words:[{w,clue,x,y,d,n}]}  d 0=가로 1=세로
 const XPOOL=CLUES.filter(([w])=>w.length>=2&&w.length<=5);

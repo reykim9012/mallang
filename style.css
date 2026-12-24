@@ -11,7 +11,7 @@ h1{font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.2}h2{font-
 .seg{display:flex;background:var(--soft);border-radius:14px;padding:4px}.seg button{flex:1;height:42px;border-radius:11px;color:var(--sub);font-weight:600}.seg .on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.09)}
 .lab{font-size:14px;color:var(--sub);font-weight:600;margin:24px 2px 8px}.note{font-size:14px;color:var(--sub);margin:8px 2px 0}
 .card{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:18px;border-radius:22px;margin-bottom:12px;transition:transform .12s}.card:active,.btn:active{transform:scale(.975)}
-.card b{display:block;font-size:19px;letter-spacing:-.02em}.card small{font-size:14px;opacity:.85}.c-chain{background:var(--sky);color:var(--skyi)}.c-cross{background:var(--mint);color:var(--minti)}.c-chosung{background:var(--lav);color:var(--lavi)}
+.card b{display:block;font-size:19px;letter-spacing:-.02em}.card small{font-size:14px;opacity:.85}.c-chain{background:var(--sky);color:var(--skyi)}.c-cross{background:var(--mint);color:var(--minti)}.c-chosung{background:var(--lav);color:var(--lavi)}.c-slang{background:var(--lemon);color:var(--lemoni)}
 .card.dim{opacity:.45}.card.sel{box-shadow:0 0 0 2.5px currentColor inset}.card:disabled{cursor:default}
 .ic{flex:none;width:60px;height:60px;display:grid;grid-template-columns:repeat(2,28px);gap:4px}.ic i{font-style:normal;font-weight:700;font-size:15px;background:#fff;border-radius:8px;display:grid;place-items:center}.ic i.x{background:none}
 .btn{display:block;width:100%;min-height:54px;border-radius:16px;font-weight:700;font-size:17px;background:var(--sky);color:var(--skyi);transition:transform .12s}.btn.g{background:var(--soft);color:var(--ink)}.btn:disabled{opacity:.45}.btn+.btn{margin-top:10px}
@@ -93,3 +93,13 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
   .over .face{width:48px;height:44px}.over .big{font-size:34px}.over h2{font-size:19px}.over.res{gap:6px}.over.res .vs b{font-size:20px}.over.res .btn{height:38px;font-size:15px}.over.res p{font-size:13px}}
 @media(max-height:430px){.over .btn{min-height:46px}}
 @media(max-height:350px){.ans .btn{min-height:44px;height:44px}.clue{min-height:52px;overflow:hidden}.over.res .btn{min-height:38px}}
+/* 신조어 퀴즈 */
+.era{font-size:14px;font-weight:700;background:var(--sky);color:var(--skyi);border-radius:20px;padding:4px 13px}.era:empty{display:none}.era.old{background:var(--lav);color:var(--lavi)}
+.qz{font-weight:700;letter-spacing:-.02em;line-height:1.3;max-width:460px;color:var(--ink)}.qz.w{font-size:clamp(38px,13vw,62px)}.qz.m{font-size:clamp(22px,6.4vw,30px)}.qz.in{animation:jelly .45s}
+.qs .say{color:var(--sub);font-size:17px}.qs .mean{color:var(--ink);font-weight:600;font-size:17px;min-height:50px}
+.opts{flex:none;display:grid;gap:9px;padding:8px 14px calc(16px + env(safe-area-inset-bottom))}.opts button{display:flex;align-items:center;gap:12px;min-height:60px;padding:9px 16px;border-radius:18px;background:var(--soft);text-align:left;font-size:17px;font-weight:600;line-height:1.35;transition:transform .1s,background .15s,opacity .2s;animation:up .3s backwards}
+.opts button:nth-child(2){animation-delay:.04s}.opts button:nth-child(3){animation-delay:.08s}.opts button:nth-child(4){animation-delay:.12s}.opts button:active{transform:scale(.98)}.opts span{flex:1}
+.opts i{flex:none;width:28px;height:28px;border-radius:9px;background:#fff;display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:700;color:var(--sub)}
+.opts.off button{opacity:.55}.opts .dim{opacity:.4}.opts .ok,.opts.off .ok{background:var(--mint);color:var(--minti);opacity:1;box-shadow:0 0 0 2.5px currentColor inset}.opts .no,.opts.off .no{background:var(--pink);color:var(--pinki);opacity:1}.opts .cut{opacity:.3;text-decoration:line-through}.opts .shake{animation:sh .35s}
+@media(max-height:640px){.opts button{min-height:50px;font-size:16px}.opts{gap:7px}.qs .mean{min-height:26px;font-size:15px}.qz.w{font-size:clamp(32px,10vw,46px)}}
+@media(max-height:430px){.opts{grid-template-columns:1fr 1fr}.opts button{font-size:14px;padding:6px 10px}.era{display:none}}

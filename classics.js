@@ -37,4 +37,4 @@ const CLASSICS=[
  four('Bb4 D5 F5 Bb5'),four('D6 Bb5 F5 D5'),syn('G5'),syn('G5'),four('A4 C5 Eb5 A5'),four('C6 A5 Eb5 C5'),syn('F5'),syn('F5'),four('G4 Bb4 D5 G5'),four('Bb5 G5 D5 Bb4'),syn('Eb5'),syn('Eb5'),four('Eb6 C6 A5 F5'),four('Eb5 C5 A4 F4'),four('D6 Bb5 F5 D5'),four('Bb4 F4 D4 Bb3')].join('|'))(`Bb4 . . . . . . . Bb4 . . . . . . .|Bb5 . . . . . . . . . . . . . . .|${rep('A5 G5 F5 . F5 . F5 . F5 . . . . . . .|',2).trim().replace(/\|$/,'').replace('| A5','|A5')}`)}
 ].map(s=>({tr:0,...s,classic:1,mel:s.mel.split('|').flatMap(b=>b.trim().split(/\s+/)),ch:s.ch.split(' ')}));
 SONGS.push(...CLASSICS);
-AUTO.chain.push('pathetique','summer','caprice');AUTO.cross.push('sicilienne','mountain','turkish');AUTO.chosung.push('moonlight','carmen','mozart25','turkish');
+AUTO.slang=['jelly','race','march','turkish','carmen','mountain','caprice'];AUTO.chain.push('pathetique','summer','caprice');AUTO.cross.push('sicilienne','mountain','turkish');AUTO.chosung.push('moonlight','carmen','mozart25','turkish');
