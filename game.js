@@ -1,0 +1,91 @@
+// 게임 진행(심판). 방장 쪽에서만 돌고, 모든 일은 이벤트로 양쪽 화면에 전달된다.
+// 끝말잇기 제한 시간(초): 차례가 바뀔 때마다 한 칸씩 줄고 3초에서 멈춘다
+const CHAIN_SECS=[15,13,11,10,9,8,7,6,5,4,3];
+class Engine{
+  constructor(mode,level,emit,bot,secs=60){Object.assign(this,{mode,level,secs:[15,30,60,90,120].includes(secs)?secs:60,easy:level==='easy',emit,bot,score:[0,0],T:new Set(),held:false,busy:[false,false],over:false});
+    this.after(200,()=>this[mode]())}
+  after(ms,f){const t={f,left:ms};this.T.add(t);if(!this.held)this.arm(t)}
+  arm(t){t.at=performance.now();t.id=setTimeout(()=>{this.T.delete(t);if(!this.over)t.f()},t.left)}
+  clr(){this.T.forEach(t=>clearTimeout(t.id));this.T.clear()}
+  // 혼자 하기 일시정지: 남은 시간을 재 두었다가 그대로 이어 간다
+  pause(){if(this.held||this.over)return;this.held=true;const n=performance.now();this.T.forEach(t=>{clearTimeout(t.id);t.left=Math.max(0,t.left-(n-t.at))})}
+  resume(){if(!this.held)return;this.held=false;this.T.forEach(t=>this.arm(t))}
+  stop(){this.over=true;this.clr()}
+  bad(p,w,why){this.emit({e:'bad',p,w,why})}
+  finish(){const [a,b]=this.score;this.emit({e:'end',score:this.score,win:a===b?-1:a>b?0:1});this.stop()}
+  input(p,m){if(this.over||this.held||!m)return;const w=String(m.w||'').normalize('NFC').replace(/\s/g,'').slice(0,12);if(!w)return;this[this.mode+'In'](p,w,m)}
+
+  /* 끝말잇기: 3판 2선승 */
+  chain(){this.used=new Set();this.first=this.round?1-this.first:rnd(2);this.round=(this.round||0)+1;this.turnN=0;
+    const w=pick(XPOOL.filter(([x])=>x.length<4&&goods(x).length>12))[0];this.used.add(w);this.word=w;this.clr();
+    this.emit({e:'round',i:this.round,score:this.score,word:w,first:this.first});this.after(2600,()=>this.turn(this.first))}
+  async turn(p){this.p=p;this.turnN++;const id=this.tid=(this.tid||0)+1,k=this.turnN-1;this.clr();this.late=false;
+    this.limit=1000*CHAIN_SECS[Math.min(k,CHAIN_SECS.length-1)];
+    this.emit({e:'turn',p,word:this.word,heads:heads(this.word[this.word.length-1]),time:this.limit});
+    this.after(this.limit+(p&&!this.bot?900:150),()=>{if(this.busy[p])this.late=true;else this.lose(p)});
+    let c=goods(this.word,this.used);if(!c.length)c=nexts(this.word,this.used);
+    if(!c.length){const o=await ONLINE.nexts(this.word);if(this.over||this.tid!==id)return;c=(o||[]).filter(x=>!this.used.has(x))}
+    if(this.bot&&p===1)return this.botChain(c);
+    if(this.easy&&c.length){const g=shuffle(c.filter(x=>CLUE.has(x))).concat(shuffle(c)).filter((x,i,a)=>a.indexOf(x)===i).slice(0,2);
+      this.emit({e:'hint',p,list:g.map(x=>x[0]+cho(x.slice(1)))});this.after(this.limit*.45,()=>this.emit({e:'hint',p,list:[g[0]],full:1}))}}
+  // 컴퓨터는 빨리 답하는 대신 자주 틀린다. 초급은 더 자주 틀리고, 차례가 길어질수록 포기도 늘어난다
+  gap(a,b){return Math.min(this.limit*.5,a+rnd(b-a))}
+  slip(ok){return pick(PLAIN.filter(x=>!ok(x)))}
+  botChain(c){const e=this.easy,go=()=>this.after(e?this.gap(900,2300):this.gap(600,1700),f),
+      quit=!c.length||Math.random()<(this.limit<=5000?(e?.3:.14):(e?.05:.02)+this.turnN*(e?.012:.006));
+    let miss=quit?1:Math.random()<(e?.35:.18)?1:0;if(this.limit<=4000&&!quit)miss=0;
+    const f=()=>{if(miss-->0){const u=[...this.used];this.bad(1,Math.random()<.4?pick(u):this.slip(x=>linked(this.word,x)),'땡!');return go()}
+      if(quit){this.emit({e:'pass',p:1});return this.after(700,()=>this.lose(1))}
+      const known=c.filter(x=>CLUE.has(x));let w=pick(e&&known.length?known:c);
+      if(!e)w=shuffle(c).slice(0,4).sort((a,b)=>goods(a).length-goods(b).length).find(x=>nexts(x,this.used).length>2)||w;
+      if(!goods(w).length)w=c.find(x=>goods(x).length)||w;
+      this.accept(1,w)};go()}
+  accept(p,w){this.used.add(w);this.word=w;this.emit({e:'said',p,w});this.turn(1-p)}
+  async chainIn(p,w){if(p!==this.p||this.busy[p])return;const id=this.tid;
+    if(!isHangul(w))return this.bad(p,w,'한글 낱말만 쓸 수 있어요');if(w.length<2)return this.bad(p,w,'두 글자 이상이어야 해요');
+    if(!linked(this.word,w))return this.bad(p,w,`'${heads(this.word[this.word.length-1]).join("' 또는 '")}'(으)로 시작해야 해요`);
+    if(this.used.has(w))return this.bad(p,w,'이미 나온 낱말이에요');
+    this.busy[p]=true;if(!DICT.has(w))this.emit({e:'chk',p});let v,dead=false;try{v=await checkWord(w);if(v===1&&!nexts(w).length){const o=await ONLINE.nexts(w);dead=!o||!o.length}}finally{this.busy[p]=false}
+    if(this.over||this.tid!==id)return;
+    if(v===1&&!dead)return this.accept(p,w);
+    this.bad(p,w,v===0?'사전에 없는 낱말이에요':v<0?'앱 사전에 없고 인터넷 확인도 안 돼요':'뒤를 이을 낱말이 없는 말이에요');if(this.late)this.lose(p)}
+  lose(p){this.clr();this.tid++;this.p=-1;this.score[1-p]++;const ex=nexts(this.word,this.used).filter(x=>CLUE.has(x)),ot=goods(this.word,this.used);
+    this.emit({e:'rend',lose:p,score:this.score,ex:shuffle(ex.length?ex:ot).slice(0,2)});
+    this.after(3500,()=>Math.max(...this.score)>=2?this.finish():this.chain())}
+
+  /* 십자말: 퍼즐 3개, 먼저 맞힌 사람이 점수 */
+  cross(){this.clr();this.pi=(this.pi||0)+1;this.avoid=this.avoid||new Set();const z=this.z=makeCross(this.avoid);z.words.forEach(o=>this.avoid.add(o.w));this.done=z.words.map(()=>-1);
+    this.limit=this.easy?200000:150000;
+    this.emit({e:'puz',i:this.pi,W:z.W,H:z.H,score:this.score,time:this.limit,words:z.words.map(o=>({x:o.x,y:o.y,d:o.d,n:o.n,len:o.w.length,clue:o.clue,cho:this.easy?cho(o.w):''}))});
+    this.after(this.limit+200,()=>this.crossEnd());if(this.bot)this.botCross()}
+  botCross(){this.after(this.easy?4500+rnd(4500):3000+rnd(3500),()=>{const l=this.done.map((d,i)=>d<0?i:-1).filter(i=>i>=0);if(!l.length)return;
+      if(Math.random()>(this.easy?.4:.6)){this.bad(1,this.slip(x=>this.z.words.some(o=>o.w===x)),'땡!');return this.botCross()}
+      // 이미 글자가 드러난 낱말부터 푸는 편
+      const z=this.z.words,open=new Set();z.forEach((o,i)=>{if(this.done[i]>=0)for(let k=0;k<o.w.length;k++)open.add((o.x+(o.d?0:k))+','+(o.y+(o.d?k:0)))});
+      const near=l.filter(i=>[...z[i].w].some((_,k)=>open.has((z[i].x+(z[i].d?0:k))+','+(z[i].y+(z[i].d?k:0)))));
+      this.solve(1,pick(near.length?near:l));if(this.done.some(d=>d<0))this.botCross()})}
+  crossIn(p,w,m){if(!this.z||this.resting)return;let i=this.done[m.i]===-1&&this.z.words[m.i].w===w?m.i:this.z.words.findIndex((o,k)=>o.w===w&&this.done[k]<0);
+    if(i<0)return this.done[m.i]>=0?this.bad(p,w,'이미 맞힌 칸이에요'):this.bad(p,w,'땡! 다시 해 보세요');this.solve(p,i)}
+  solve(p,i){this.done[i]=p;this.score[p]+=10;this.emit({e:'ok',p,i,w:this.z.words[i].w,score:this.score});if(this.done.every(d=>d>=0))this.crossEnd()}
+  crossEnd(){this.clr();this.resting=true;this.emit({e:'pend',i:this.pi,score:this.score,words:this.z.words.map(o=>o.w)});
+    this.after(3700,()=>{this.resting=false;this.pi>=3?this.finish():this.cross()})}
+
+  /* 초성게임: 제한 시간 동안 같은 초성의 낱말을 더 많이 쓰기. 먼저 쓴 사람만 점수 */
+  chosung(){this.used=new Set();this.live=false;
+    const min=this.easy?22:12,l=Object.keys(BYCHO).filter(c=>c.length===2&&BYCHO[c].filter(x=>GOOD.has(x)).length>=min);this.c=pick(l);this.left=shuffle(BYCHO[this.c].filter(x=>GOOD.has(x)));
+    this.emit({e:'cready',cho:this.c,secs:this.secs});
+    this.after(3000,()=>{this.live=true;this.emit({e:'cgo',time:this.secs*1000});this.after(this.secs*1000+(this.bot?100:700),()=>this.choEnd());
+      if(this.easy)this.after(5000,()=>this.choHint());if(this.bot)this.botCho()})}
+  choHint(){const l=this.left.filter(x=>!this.used.has(x)),w=l.find(x=>CLUE.has(x))||l.find(x=>meaningNow(x))||l[0];if(!w)return;
+    this.hinted=w;this.emit({e:'clue',head:w[0]+cho(w.slice(1)),text:meaningNow(w)});this.after(this.secs<30?5000:10000,()=>{this.left=this.left.filter(x=>x!==w);this.choHint()})}
+  botCho(){this.after(this.easy?1900+rnd(2200):1300+rnd(1600),()=>{const l=this.left.filter(x=>!this.used.has(x)),k=l.filter(x=>CLUE.has(x));
+      if(!l.length||Math.random()>(this.easy?.4:.5))this.bad(1,this.slip(x=>cho(x)===this.c),'땡!');else this.choOk(1,pick(this.easy&&k.length?k:l));this.botCho()})}
+  choOk(p,w){this.used.add(w);this.score[p]++;this.emit({e:'cok',p,w,score:this.score});if(w===this.hinted)this.emit({e:'clue',head:'',text:''})}
+  async chosungIn(p,w){if(!this.live)return;
+    if(cho(w)!==this.c)return this.bad(p,w,'초성이 달라요');if(!isHangul(w))return this.bad(p,w,'초성 말고 낱말을 써 주세요');
+    if(this.used.has(w))return this.bad(p,w,'이미 나온 낱말이라 점수가 없어요');
+    if(!DICT.has(w))this.emit({e:'chk',p});const v=await checkWord(w);if(this.over||!this.live)return;
+    if(this.used.has(w))return this.bad(p,w,'상대가 먼저 썼어요');
+    v===1?this.choOk(p,w):this.bad(p,w,v?'앱 사전에 없고 인터넷 확인도 안 돼요':'사전에 없는 낱말이에요')}
+  choEnd(){this.live=false;this.clr();const l=BYCHO[this.c].filter(x=>!this.used.has(x)&&GOOD.has(x));this.emit({e:'cend',score:this.score,ex:shuffle(l.filter(x=>CLUE.has(x))).concat(shuffle(l)).filter((x,i,a)=>a.indexOf(x)===i).slice(0,4)});this.after(3700,()=>this.finish())}
+}
