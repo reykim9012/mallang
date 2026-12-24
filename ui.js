@@ -6,8 +6,8 @@ const G={chain:{t:'끝말잇기',s:'15초부터 점점 줄어드는 시간'},cro
 const IC={chain:'<i>기</i><i>차</i><i class="x"></i><i>표</i>',cross:'<i>가</i><i>로</i><i>세</i><i class="x"></i>',chosung:'<i>ㅅ</i><i>ㄱ</i><i>ㄴ</i><i>ㅁ</i>',slang:'<i>갓</i><i>생</i><i>욜</i><i>로</i>'};
 const I={music:'<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',sfx:'<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>',x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
 // 게임 노래: 게임을 시작할 때와 한 판(퍼즐)이 끝날 때마다 새 곡. 자동이면 최근 3곡은 피한다
-let recent=[];
-function track(){Snd.stop();view.stage=0;const id=S.song==='auto'?pick(AUTO[view.mode].filter(x=>!recent.includes(x))):S.song;Snd.start(id);recent=[...recent,id].slice(-3)}
+let recent=[],menuId=pick(MENU);
+function track(){Snd.stop();menuId=pick(MENU.filter(x=>x!==menuId));view.stage=0;const id=S.song==='auto'?pick(AUTO[view.mode].filter(x=>!recent.includes(x))):S.song;Snd.start(id);recent=[...recent,id].slice(-6)}
 let room=null,eng=null,me=0,names=['나','컴퓨터'],duel=false,scr='home',peerName='',lob={mode:S.mode,level:S.level,secs:S.secs},view=null,list=null,peerRec=null,clock=null,ready=false,draft='';
 let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
 // 웹 버전을 올린 주소. 넣으면 안드로이드 초대 글에도 링크가 들어간다
@@ -32,7 +32,7 @@ function recPage(){stopList();scr='rec';const r=REC(),row=(n,v)=>`<tr><td>${esc(
 let prev='',fast=false;
 function musicPage(){const fresh=scr!=='music';scr='music';stopList();if(fresh){prev=Snd.menu?Snd.song.id:'';fast=false}const row=(id,n,d,i)=>`<div class="song g${i} ${S.song===id?'on':''}"><button class="pk" data-id="${id}" aria-pressed="${S.song===id}"><span class="eq ${prev===id?'run':''}"><i></i><i></i><i></i></span><span><b>${n}</b><small>${d}</small></span></button>${id==='auto'?'':`<button class="pv" data-pv="${id}">${prev===id?'멈춤':'듣기'}</button>`}</div>`;
   const y=fresh?0:$('.scroll').scrollTop;
-  app.innerHTML=`<div class="scroll ${fresh?'enter':''}"><div class="top"><h2>노래 고르기</h2><button class="ib" id="out" aria-label="닫기">${I.x}</button></div><div class="seg" role="group" aria-label="음악"><button data-m="1" class="${S.music?'on':''}">음악 켜기</button><button data-m="0" class="${S.music?'':'on'}">음악 끄기</button></div><p class="lab">게임에서 나올 노래</p>${row('auto','자동','게임마다, 한 판이 끝날 때마다 곡이 바뀌어요',0)}<p class="lab">통통 튀는 노래</p>${SONGS.filter(s=>!s.classic).map((s,i)=>row(s.id,s.name,s.desc,i%5+1)).join('')}<p class="lab">긴장감 넘치는 클래식</p>${SONGS.filter(s=>s.classic).map((s,i)=>row(s.id,s.name,s.by+' · '+s.desc,i%5+1)).join('')}<button class="btn g" id="fast">${fast?'원래 빠르기로 듣기':'가장 빠를 때로 듣기'}</button></div>`;
+  app.innerHTML=`<div class="scroll ${fresh?'enter':''}"><div class="top"><h2>노래 고르기</h2><button class="ib" id="out" aria-label="닫기">${I.x}</button></div><div class="seg" role="group" aria-label="음악"><button data-m="1" class="${S.music?'on':''}">음악 켜기</button><button data-m="0" class="${S.music?'':'on'}">음악 끄기</button></div><p class="lab">게임에서 나올 노래</p>${row('auto','자동','게임마다, 한 판이 끝날 때마다 곡이 바뀌어요',0)}<p class="lab">통통 튀는 노래</p>${SONGS.filter(s=>!s.classic&&!s.band).map((s,i)=>row(s.id,s.name,s.desc,i%5+1)).join('')}${[['jazz','재즈'],['game','오락실 게임풍'],['old','옛날 신나는 곡']].map(([g,n])=>`<p class="lab">${n}</p>`+SONGS.filter(s=>s.g===g).map((s,i)=>row(s.id,s.name,(s.by?s.by+' · ':'')+s.desc,i%5+1)).join('')).join('')}<p class="lab">긴장감 넘치는 클래식</p>${SONGS.filter(s=>s.classic).map((s,i)=>row(s.id,s.name,s.by+' · '+s.desc,i%5+1)).join('')}<button class="btn g" id="fast">${fast?'원래 빠르기로 듣기':'가장 빠를 때로 듣기'}</button></div>`;
   $('.scroll').scrollTop=y;$('#out').onclick=home;$$('[data-m]').forEach(b=>b.onclick=()=>{S.music=b.dataset.m==='1';if(!S.music){Snd.stop();prev=''}save();if(S.music&&!prev){menu();prev=Snd.song.id}musicPage()});
   const hear=id=>{prev=id;Snd.play(id);Snd.tempo=fast?Snd.SPEED[2]:1};
   $$('.pk').forEach(b=>b.onclick=()=>{S.song=b.dataset.id;S.music=true;save();if(S.song==='auto'){Snd.stop();prev=''}else if(prev!==S.song)hear(S.song);musicPage()});
@@ -51,7 +51,7 @@ function leave(){talk=[];ready=false;draft='';if(list&&list.info)stopList();if(r
 function endGame(){if(eng){eng.stop();eng=null}clearInterval(clock);clock=null;view=null;if(!Snd.menu)Snd.stop();prev='';awake(false);app.classList.remove('rush');$('.warn',document)?.remove()}
 
 // 메인 화면 음악: 고른 노래(자동이면 말랑 산책)를 작게, 화면을 옮겨도 끊기지 않게
-function menu(){if(!S.music)return;const id=S.song==='auto'?'walk':S.song;if(Snd.playing&&Snd.menu&&Snd.song.id===id){Snd.tempo=1;return}Snd.play(id,true)}
+function menu(){if(!S.music)return;const id=S.song==='auto'?menuId:S.song;if(Snd.playing&&Snd.menu&&Snd.song.id===id){Snd.tempo=1;return}Snd.play(id,true)}
 function home(){leave();const fresh=scr!=='home';scr='home';menu();if(S.tab!=='duel')stopList();
   app.innerHTML=`<div class="scroll ${fresh?'enter':''}"><div class="top"><h1 class="logo" aria-label="말랑낱말"><i>말</i><i>랑</i><i>낱</i><i>말</i></h1><div class="icons"><button class="ib ${S.music?'':'off'}" data-t="music" aria-label="노래 고르기">${I.music}</button><button class="ib ${S.sfx?'':'off'}" data-t="sfx" aria-label="효과음 켜고 끄기" aria-pressed="${S.sfx}">${I.sfx}</button></div></div>
   <div class="seg"><button data-tab="solo" class="${S.tab==='solo'?'on':''}">혼자 하기</button><button data-tab="duel" class="${S.tab==='duel'?'on':''}">친구와 대결</button></div>
