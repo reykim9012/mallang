@@ -103,3 +103,15 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 .opts.off button{opacity:.55}.opts .dim{opacity:.4}.opts .ok,.opts.off .ok{background:var(--mint);color:var(--minti);opacity:1;box-shadow:0 0 0 2.5px currentColor inset}.opts .no,.opts.off .no{background:var(--pink);color:var(--pinki);opacity:1}.opts .cut{opacity:.3;text-decoration:line-through}.opts .shake{animation:sh .35s}
 @media(max-height:640px){.opts button{min-height:50px;font-size:16px}.opts{gap:7px}.qs .mean{min-height:26px;font-size:15px}.qz.w{font-size:clamp(32px,10vw,46px)}}
 @media(max-height:430px){.opts{grid-template-columns:1fr 1fr}.opts button{font-size:14px;padding:6px 10px}.era{display:none}}
+/* 방 채팅 */
+.chat{flex:none;border-top:1px solid var(--line);padding:8px 16px calc(12px + env(safe-area-inset-bottom));background:#fff}
+.ch{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--sub)}.ch button{min-height:32px;padding:0 10px;font-size:13px;font-weight:600;color:var(--sub)}
+.log{height:clamp(84px,17vh,150px);overflow-y:auto;display:flex;flex-direction:column;gap:5px;user-select:text;-webkit-user-select:text;scrollbar-width:none}.log::-webkit-scrollbar,.qk::-webkit-scrollbar{display:none}.log p:first-child{margin-top:auto}
+.log span{display:inline-block;max-width:82%;padding:7px 13px;border-radius:16px;font-size:15px;line-height:1.35;text-align:left;overflow-wrap:anywhere}.log .my{text-align:right}.log .my span{background:var(--sky);color:var(--skyi);border-bottom-right-radius:5px}.log .yo{text-align:left}.log .yo span{background:var(--pink);color:var(--pinki);border-bottom-left-radius:5px}.log .sys,.log .no{text-align:center;color:var(--sub);font-size:13px}.log .sys span{font-size:13px;padding:2px}.log p:last-child{animation:up .25s}
+.qk{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px -16px;padding:0 16px}.qk button{flex:none;height:36px;padding:0 13px;border-radius:18px;background:var(--soft);font-size:14px;font-weight:600}
+.chat .field{height:46px;border-radius:14px;padding:0 15px;min-width:0}.chat .row .btn{min-height:46px;height:46px;padding:0 16px;font-size:15px;border-radius:14px}.chat .row{gap:8px}
+.over.res .chat{width:100%;max-width:372px;border-top:0;padding:0 16px;animation:up .45s .3s backwards}.over.res .chat .btn{animation:none;margin:0}.over.res{justify-content:safe center;overflow-y:auto}.over.res>*{flex-shrink:0}.over.res:has(.chat .log){gap:9px}.over.res:has(.chat .log) .big{font-size:52px}.over.res:has(.chat .log) .face{width:78px;height:71px}.over.res:has(.chat .log)>.btn{min-height:48px;margin:0}
+#go{position:sticky;bottom:-12px;box-shadow:0 0 0 8px rgba(255,255,255,.92)}
+@media(max-height:560px){.chat .ch,.qk{display:none}.log{height:84px}.chat{padding-top:8px}.chat .row{margin-top:8px}.chat.off .ch{display:flex}}
+.row.two{width:100%;max-width:340px}.row.two .btn{flex:1;padding:0 8px;min-height:48px}
+@media(max-height:640px){.over.res:has(.chat .log)>.face,.over.res .chat .qk{display:none}.over.res:has(.chat .log) .big{font-size:40px}.over.res .chat .log{height:84px}.over.res .chat .row{margin-top:8px}}
